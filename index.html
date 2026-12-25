@@ -42,7 +42,6 @@ input,select,textarea,button{font:inherit; font-size:16px; color:inherit;}
 button{cursor:pointer;}
 input,select,textarea{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface);}
 input[type=checkbox]{width:22px; height:22px; accent-color:var(--accent); flex:none;}
-textarea{min-height:70px; resize:vertical;}
 label,.lbl{display:block; font-size:14px; color:var(--muted); margin:14px 0 4px;}
 label.check{display:flex; align-items:center; gap:10px; color:var(--text); font-size:16px;}
 h2{font-size:18px; margin:20px 0 8px;}
@@ -168,7 +167,7 @@ details.card[open] summary{margin-bottom:6px;}
       <div class="findrow"><select id="gamesGroupFilter" aria-label="Gruppe filtern"></select>
         <button type="button" id="btnFind" aria-label="Suche und Filter" aria-expanded="false" aria-controls="findPanel">🔍</button></div>
       <div id="findPanel" class="filters" hidden>
-        <input type="search" id="gamesSearch" class="wide" placeholder="Notiz, Name, Gruppe, Datum" aria-label="Partien durchsuchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60">
+        <input type="search" id="gamesSearch" class="wide" placeholder="Name, Gruppe, Datum" aria-label="Partien durchsuchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60">
         <select id="gamesMember" aria-label="Person filtern"></select>
         <select id="gamesYear" aria-label="Jahr filtern"></select>
       </div>
@@ -316,10 +315,6 @@ details.card[open] summary{margin-bottom:6px;}
       <button type="button" class="btn inline" id="btnShuffle">🎲 Auslosen</button></div>
     <div id="gameTeams"></div>
     <div class="muted small" id="gameTeamsHint"></div>
-    <label for="gameDuration">Dauer in Minuten (optional, auch 1:30)</label>
-    <input type="text" id="gameDuration" inputmode="text" maxlength="8" autocomplete="off">
-    <label for="gameNotes">Notiz (optional)</label>
-    <textarea id="gameNotes" maxlength="500"></textarea>
     <button class="btn danger" id="gameDelete" hidden>Partie löschen</button>
   </div>
 </div>
@@ -398,7 +393,7 @@ const Storage = {
 const createMember = () => ({ id: '', name: '', archived: false, created: '' });
 const createGroup = () => ({ id: '', name: '', memberIds: [], format: '2v2', created: '' });
 const createTeam = () => ({ memberIds: [], marbles: null });
-const createGame = () => ({ id: '', date: '', groupId: '', format: '2v2', teams: [], winner: -1, durationMin: null, notes: '', created: '', updated: '' });
+const createGame = () => ({ id: '', date: '', groupId: '', format: '2v2', teams: [], winner: -1, created: '', updated: '' });
 const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true, theme: 'auto' });
 const emptyState = () => ({ members: [], groups: [], games: [], settings: createSettings() });
 const state = emptyState();
@@ -407,19 +402,10 @@ const $ = id => document.getElementById(id);
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function parseIntSafe(v){ const n = parseInt(String(v || '').replace(/[^\d]/g, ''), 10); return isNaN(n) ? null : n; }
-/* Dauer in Minuten: «90», «1:30», «1h30», «2h». Leer = null, unverständlich = NaN */
-function parseDuration(v){
-  const t = String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/min$/, '');
-  if (!t) return null;
-  if (/^\d+$/.test(t)) return +t || null;
-  const m = /^(\d{1,2})(?::([0-5]\d)|h([0-5]?\d)?)$/.exec(t);
-  return m ? (+m[1] * 60 + +(m[2] || m[3] || 0)) || null : NaN;
-}
 function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function fmtDate(iso){ if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
 function fmtPct(x){ return isFinite(x) ? Math.round(x * 100) + '%' : '–'; }
 function fmtNum(x, d = 1){ return isFinite(x) ? x.toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–'; }
-function fmtMin(m){ if (!isFinite(m) || !m) return '–'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); }
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const memberById = id => state.members.find(m => m.id === id);
 const groupById = id => state.groups.find(g => g.id === id);
@@ -693,7 +679,7 @@ function findFilter(){
   return g => {
     if (mid && teamIndex(g, mid) < 0 || year && !g.date.startsWith(year)) return false;
     if (!words.length) return true;
-    const text = fold([g.notes, groupLabel(g.groupId), fmtDate(g.date), formatById(g.format).short, ...playersOf(g).map(memberName)].join(' '));
+    const text = fold([groupLabel(g.groupId), fmtDate(g.date), formatById(g.format).short, ...playersOf(g).map(memberName)].join(' '));
     return words.every(w => text.includes(w));
   };
 }
@@ -732,7 +718,7 @@ function renderGames(){
       return `<div class="gteam${win ? ' win' : ''}"><span>${win ? '🏆 ' : ''}${esc(teamName(t))}${!win && t.marbles != null ? ` <span class="muted small">${t.marbles} im Ziel</span>` : ''}</span>${d != null ? eloTag(d) : ''}</div>`; }).join('');
     return head + `<button type="button" class="card tap" data-id="${esc(g.id)}"><div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(groupLabel(g.groupId))}</span></div>
       <div class="gteams${g.format === 'solo' ? ' solo' : ''}">${rows}</div>
-      <div class="muted small">${esc(formatById(g.format).short)}${g.durationMin ? ' · ' + fmtMin(g.durationMin) : ''}${g.notes ? ' · 📝 ' + esc(g.notes.length > 60 ? g.notes.slice(0, 59) + '…' : g.notes) : ''}</div></button>`;
+      <div class="muted small">${esc(formatById(g.format).short)}</div></button>`;
   }).join('');
 }
 
@@ -746,7 +732,7 @@ function openPick(){
     grps.map(g => { const lp = lastPlayed(g.id); return `<button type="button" class="card tap pick" data-gid="${esc(g.id)}"><span><b>${esc(g.name)}</b><span class="muted small" style="display:block">${plural(g.memberIds.length, 'Mitglied', 'Mitglieder')}${lp ? ' · zuletzt ' + fmtDate(lp.slice(0, 10)) : ' · noch nie gespielt'}</span></span><span>›</span></button>`; }).join('');
   openSheet('sheetPick');
 }
-const gameForm = () => [draft, $('gameDate').value, $('gameAssign').value, $('gameDuration').value, $('gameNotes').value, $('newMemberName').value];
+const gameForm = () => [draft, $('gameDate').value, $('gameAssign').value, $('newMemberName').value];
 const lastGameOf = gid => state.games.filter(g => g.groupId === gid).sort(chrono).pop();
 function openGame(id, gid){
   editGameId = id || null; swapId = '';
@@ -762,8 +748,6 @@ function openGame(id, gid){
   $('gameAssignWrap').hidden = !(id && !draft.groupId && state.groups.length);
   $('gameAssign').innerHTML = '<option value="">– keine (spontan) –</option>' + groupOptions();
   $('gameFormat').innerHTML = formatOptions();
-  $('gameDuration').value = draft.durationMin || '';
-  $('gameNotes').value = draft.notes;
   $('newMemberName').value = ''; $('newMemberRow').hidden = !!draft.groupId;
   $('gameDelete').hidden = !id;
   renderGameForm();
@@ -848,15 +832,13 @@ async function saveGame(){
   if ($('newMemberName').value.trim() && !$('newMemberRow').hidden){ alert('Im Feld «Neues Mitglied» steht noch ein Name. Zuerst «Hinzufügen» antippen oder das Feld leeren.'); return; }
   if (!teamsFull()){ alert(f.id === 'solo' ? 'Bitte mindestens 2 Personen wählen.' : `Für «${f.short}» braucht es ${f.teams * f.size} Personen.`); return; }
   if (draft.winner < 0){ alert(f.id === 'solo' ? 'Bitte antippen, wer gewonnen hat.' : 'Bitte das Siegerteam antippen.'); return; }
-  const duration = parseDuration($('gameDuration').value);
-  if (Number.isNaN(duration)){ alert('Dauer bitte in Minuten (90) oder als Stunden:Minuten (1:30) eingeben.'); return; }
   const max = maxMarbles(draft);
   if (draft.teams.some((t, i) => i !== draft.winner && t.marbles > max)){ alert(`Murmeln im Ziel: Wer verloren hat, kann höchstens ${max} im Ziel haben.`); return; }
   const g = JSON.parse(JSON.stringify(draft)), now = new Date().toISOString();
   g.teams[g.winner].marbles = null;
   g.date = $('gameDate').value || todayISO();
   if (!$('gameAssignWrap').hidden && $('gameAssign').value) g.groupId = $('gameAssign').value;
-  g.durationMin = duration; g.notes = $('gameNotes').value.trim(); g.updated = now;
+  g.updated = now;
   if (editGameId) state.games[state.games.findIndex(x => x.id === editGameId)] = g;
   else { g.id = uid(); g.created = now; state.games.push(g); }
   if (!await save('games')) return;
@@ -900,11 +882,11 @@ function fmtDelta(v){ if (!isFinite(v)) return cell('–'); const n = Math.round
 const MIN_RANKED = 5, MIN_DUO = 3;   // Wer weniger Partien hat, steht am Schluss und erhält keinen Pokal
 const inc = (o, k, win) => { const x = o[k] = o[k] || { n: 0, w: 0 }; x.n++; if (win) x.w++; return x; };
 function memberStats(mid, games){
-  const s = { results: [], played: 0, wins: 0, minutes: 0, bestStreak: 0, curStreak: 0, partners: {}, opp: {}, formats: {}, groups: {} };
+  const s = { results: [], played: 0, wins: 0, bestStreak: 0, curStreak: 0, partners: {}, opp: {}, formats: {}, groups: {} };
   games.forEach(g => {
     const ti = teamIndex(g, mid); if (ti < 0) return;
     const win = ti === g.winner, mine = rankTeam(g, ti);
-    s.played++; if (win) s.wins++; s.results.push(win); s.minutes += g.durationMin || 0;
+    s.played++; if (win) s.wins++; s.results.push(win);
     s.curStreak = win ? s.curStreak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, s.curStreak);
     const f = inc(s.formats, g.format, win);
     if (!win && g.teams[ti].marbles != null){ f.mn = (f.mn || 0) + 1; f.ms = (f.ms || 0) + g.teams[ti].marbles; }
@@ -930,7 +912,6 @@ function duoStats(games){
   return Object.entries(d).map(([k, v]) => ({ name: k.split('|').map(memberName).sort((a, b) => a.localeCompare(b, 'de')).join(' & '), n: v.n, w: v.w, rate: v.w / v.n }))
     .sort((a, b) => ((b.n >= MIN_DUO) - (a.n >= MIN_DUO)) || (b.rate - a.rate) || (b.n - a.n) || byName(a, b));
 }
-const avgDur = games => { const d = games.filter(g => g.durationMin); return d.reduce((t, g) => t + g.durationMin, 0) / d.length; };
 
 /* ===== Statistik: Darstellung (Bildschirm, Bild, PDF) ===== */
 /* ---- Blöcke: eine Beschreibung für Bildschirm, Bild und PDF ---- */
@@ -1167,8 +1148,6 @@ function recordsBlock(games, rk){
   const st = best(rk.rows, r => rk.per[r.id].bestStreak), mp = best(rk.rows, r => r.played), rows = [];
   if (st.m > 0) rows.push(['Längste Siegesserie', `${st.m} (${names(st.who)})`]);
   rows.push(['Meiste Partien', `${mp.m} (${names(mp.who)})`]);
-  const dur = games.filter(g => g.durationMin).sort((a, b) => b.durationMin - a.durationMin);
-  if (dur.length > 1){ const a = dur[0], z = dur[dur.length - 1]; rows.push(['Längste Partie', `${fmtMin(a.durationMin)} (${fmtDate(a.date)})`], ['Kürzeste Partie', `${fmtMin(z.durationMin)} (${fmtDate(z.date)})`]); }
   const perDay = {}; games.forEach(g => { perDay[g.date] = (perDay[g.date] || 0) + 1; });
   const day = Object.entries(perDay).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
   if (day[1] > 1) rows.push(['Meiste Partien an einem Tag', `${day[1]} (${fmtDate(day[0])})`]);
@@ -1176,21 +1155,20 @@ function recordsBlock(games, rk){
 }
 /* Allgemein und Gruppe: gleicher Aufbau, Allgemein zusätzlich mit Vergleich der Gruppen */
 function renderOverallStats(games, out){
-  const all = statsMode === 'all', rk = rankingOf(games), total = games.reduce((t, g) => t + (g.durationMin || 0), 0);
-  const blocks = [{ t: 'kpis', items: [[games.length, games.length === 1 ? 'Partie' : 'Partien'], [rk.rows.length, 'Spielende'], [new Set(games.map(g => g.date)).size, 'Spieltage'],
-    [fmtMin(avgDur(games)), 'Ø Dauer'], [fmtMin(total), 'Spielzeit'], [fmtDate(games[games.length - 1].date).replace(/\d\d(\d\d)$/, '$1'), 'zuletzt']] }];
+  const all = statsMode === 'all', rk = rankingOf(games);
+  const blocks = [{ t: 'kpis', items: [[games.length, games.length === 1 ? 'Partie' : 'Partien'], [rk.rows.length, 'Spielende'], [new Set(games.map(g => g.date)).size, 'Spieltage']] }];
   blocks.push(...rankingBlocks(games, rk));
   blocks.push({ t: 'table', title: 'Form (letzte 10 Partien)', head: ['Name', 'Verlauf', 'Form', 'Gesamt'], align: ['l', 'l', 'r', 'r'],
     rows: rk.rows.map(r => { const f = formOf(rk.per[r.id]); return [r.name, cell('', { dots: f.last }), cell(fmtPct(f.fr), f.tone), fmtPct(f.total)]; }),
     note: 'Grün = Sieg, älteste links. Form = Siegquote der letzten 10 eigenen Partien.' });
   if (all){
     const by = {}; games.forEach(g => { const k = groupById(g.groupId) ? g.groupId : ''; (by[k] = by[k] || []).push(g); });
-    blocks.push({ t: 'table', title: 'Nach Gruppe', head: ['Gruppe', 'Part.', 'Ø Dauer', 'zuletzt'], align: ['l', 'r', 'r', 'r'],
-      rows: Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([k, gs]) => [groupLabel(k), gs.length, fmtMin(avgDur(gs)), fmtDate(gs[gs.length - 1].date)]) });
+    blocks.push({ t: 'table', title: 'Nach Gruppe', head: ['Gruppe', 'Part.'], align: ['l', 'r'],
+      rows: Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([k, gs]) => [groupLabel(k), gs.length]) });
   }
   const forms = FORMATS.map(f => [f, games.filter(g => g.format === f.id)]).filter(x => x[1].length);
-  if (forms.length > 1) blocks.push({ t: 'table', title: 'Nach Spielform', head: ['Spielform', 'Part.', 'Anteil', 'Ø Dauer'], align: ['l', 'r', 'r', 'r'],
-    rows: forms.map(([f, gs]) => [f.short, gs.length, fmtPct(gs.length / games.length), fmtMin(avgDur(gs))]) });
+  if (forms.length > 1) blocks.push({ t: 'table', title: 'Nach Spielform', head: ['Spielform', 'Part.', 'Anteil'], align: ['l', 'r', 'r'],
+    rows: forms.map(([f, gs]) => [f.short, gs.length, fmtPct(gs.length / games.length)]) });
   blocks.push(recordsBlock(games, rk));
   out.innerHTML = shareBar + blocksHTML(blocks);
   prepareReport(all ? 'Statistik allgemein' : 'Gruppe: ' + groupFilterName($('statsGroup').value), filterLabel(games.length), blocks, all ? 'dogbuch-allgemein' : 'dogbuch-gruppe');
@@ -1202,7 +1180,7 @@ function renderMemberStats(games, out){
   if (!s.played){ out.innerHTML = `<div class="empty">${esc(m.name)} hat in dieser Auswahl noch nicht gespielt.</div>`; return; }
   const elo = state.settings.eloEnabled ? computeElo(games) : null, f = formOf(s);
   const blocks = [{ t: 'kpis', items: [[s.played, s.played === 1 ? 'Partie' : 'Partien'], [s.wins, s.wins === 1 ? 'Sieg' : 'Siege'], [fmtPct(s.wins / s.played), 'Siegquote'],
-    [s.curStreak, 'Siege in Folge'], [s.bestStreak, 'beste Serie'], elo ? [fmtElo(elo.r[mid]), 'Elo'] : [fmtMin(s.minutes), 'Spielzeit']] }];
+    [s.curStreak, 'Siege in Folge'], [s.bestStreak, 'beste Serie'], elo ? [fmtElo(elo.r[mid]), 'Elo'] : [new Set(games.filter(g => teamIndex(g, mid) >= 0).map(g => g.date)).size, 'Spieltage']] }];
   blocks.push({ t: 'table', title: `Form (letzte ${f.last.length === 1 ? 'Partie' : f.last.length + ' Partien'})`, align: ['l', 'r'], rows: [
     ['Verlauf', cell('', { dots: f.last })], ['Siegquote Form', cell(fmtPct(f.fr), f.tone)], ['Siegquote gesamt', fmtPct(f.total)]], note: 'Grün = Sieg, älteste links.' });
   const partners = Object.entries(s.partners).sort((a, b) => ((b[1].n >= MIN_DUO) - (a[1].n >= MIN_DUO)) || (b[1].w / b[1].n - a[1].w / a[1].n) || b[1].n - a[1].n);
@@ -1246,22 +1224,21 @@ function dayRows(games){
 }
 function renderDay(){
   const f = $('dayGroup').value, games = state.games.filter(g => g.date === dayDate && matchGroup(g, f)).sort(chrono);
-  const rows = dayRows(games), minutes = games.reduce((t, g) => t + (g.durationMin || 0), 0), elo = state.settings.eloEnabled;
+  const rows = dayRows(games), elo = state.settings.eloEnabled;
   const by = elo ? computeElo([...state.games].sort(chrono)).byGame : {};
   const eloDay = id => games.reduce((t, g) => t + ((by[g.id] || {})[id] || 0), 0);
   const blocks = [
-    { t: 'kpis', items: [[games.length, games.length === 1 ? 'Partie' : 'Partien'], [rows.length, 'Spielende'], [fmtMin(minutes), 'Spielzeit']] },
     { t: 'table', title: 'Siege', head: ['#', 'Name', 'Part.', 'Siege'].concat(elo ? ['Elo'] : []), align: ['l', 'l', 'r', 'r', 'r'],
       rows: rows.map(r => [r.rank, r.name + (r.rank === 1 && r.w ? ' 🏆' : ''), r.n, r.w].concat(elo ? [fmtDelta(eloDay(r.id))] : [])) }
-  ].concat(games.map((g, i) => ({ t: 'table', title: `Partie ${i + 1}` + (g.durationMin ? ` · ${fmtMin(g.durationMin)}` : ''), align: ['l', 'r'],
+  ].concat(games.map((g, i) => ({ t: 'table', title: `Partie ${i + 1}`, align: ['l', 'r'],
     rows: g.teams.map((t, k) => k).sort((a, b) => rankTeam(g, a) - rankTeam(g, b)).map(k => {
       const t = g.teams[k], win = k === g.winner;
       return [cell((win ? '🏆 ' : '') + teamName(t), win ? { c: 'good' } : {}), win ? 'Sieg' : t.marbles != null ? `${t.marbles} im Ziel` : ''];
     }) })));
-  const groups = [...new Set(games.map(g => groupLabel(g.groupId)))].join(', ');
+  const sub = [[...new Set(games.map(g => groupLabel(g.groupId)))].join(', '), plural(games.length, 'Partie', 'Partien'), rows.length + ' Spielende'].join(' · ');
   $('dayTitle').textContent = 'Spieltag ' + fmtDate(dayDate);
-  $('dayContent').innerHTML = shareBar + blocksHTML(blocks);
-  prepareReport('Spieltag ' + fmtDate(dayDate), [groups, plural(games.length, 'Partie', 'Partien')].join(' · '), blocks, 'dogbuch-spieltag', dayDate);
+  $('dayContent').innerHTML = shareBar + `<div class="muted">${esc(sub)}</div>` + blocksHTML(blocks);
+  prepareReport('Spieltag ' + fmtDate(dayDate), sub, blocks, 'dogbuch-spieltag', dayDate);
 }
 
 /* ===== Export / Backup ===== */
@@ -1271,11 +1248,11 @@ function prepareExports(){
   preparedBackup = new File([JSON.stringify({ app: APP_ID, version: BACKUP_VERSION, exported: new Date().toISOString(),
     data: Object.fromEntries(KEYS.map(k => [k, state[k]])) }, null, 1)], `dogbuch-backup-${stamp}.json`, { type: 'application/json' });
   const q = v => { const s = String(v == null ? '' : v); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = [['Partie', 'Datum', 'Gruppe', 'Spielform', 'Dauer (min)', 'Team', 'Name', 'Sieger', 'Rang', 'Murmeln im Ziel', 'Notiz'].join(';')];
-  [...state.games].sort(chrono).forEach((g, gi) => { let first = true;
+  const lines = [['Partie', 'Datum', 'Gruppe', 'Spielform', 'Team', 'Name', 'Sieger', 'Rang', 'Murmeln im Ziel'].join(';')];
+  [...state.games].sort(chrono).forEach((g, gi) => {
     g.teams.forEach((t, i) => t.memberIds.forEach(id => {
-      lines.push([gi + 1, fmtDate(g.date), groupLabel(g.groupId), formatById(g.format).short, g.durationMin, i + 1, memberName(id), i === g.winner ? 'ja' : 'nein',
-        rankTeam(g, i), t.marbles, first ? g.notes : ''].map(q).join(';')); first = false; })); });
+      lines.push([gi + 1, fmtDate(g.date), groupLabel(g.groupId), formatById(g.format).short, i + 1, memberName(id), i === g.winner ? 'ja' : 'nein',
+        rankTeam(g, i), t.marbles].map(q).join(';')); })); });
   preparedCsv = new File(['\ufeff' + lines.join('\r\n')], `dogbuch-partien-${stamp}.csv`, { type: 'text/csv' });
 }
 /* Muss synchron im Tipp-Handler laufen. Ist die Geste abgelaufen, erscheint «Datei bereit» für einen zweiten Tipp. */
