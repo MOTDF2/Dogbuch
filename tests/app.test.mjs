@@ -57,10 +57,10 @@ try {
     await page.click('#gameSave'); assert.match(dialogs.pop(), /Siegerteam/);
     await page.click('.slot:text-is("Beat")'); await page.click('.slot:text-is("Carla")');   // Anna+Carla gegen Beat+Dario
     await page.click('[data-win="0"]'); await page.fill('#marble1', '8'); await page.click('#gameSave');
-    assert.match(dialogs.pop(), /höchstens 7/); await page.fill('#marble1', '5'); await page.fill('#gameDuration', '1:15');
+    assert.match(dialogs.pop(), /höchstens 7/); await page.fill('#marble1', '5');
     await shot('03-partie'); await page.click('#gameSave'); await page.waitForSelector('#sheetGame', { state: 'hidden' });
-    const g = await page.evaluate('({n:state.games.length,t:state.games[0].teams.map(teamName),d:state.games[0].durationMin,m:state.games[0].teams[1].marbles,e:Math.round(computeElo(state.games).r[state.members[0].id])})');
-    assert.deepEqual(g, { n: 1, t: ['Anna & Carla', 'Beat & Dario'], d: 75, m: 5, e: 1016 });
+    const g = await page.evaluate('({n:state.games.length,t:state.games[0].teams.map(teamName),m:state.games[0].teams[1].marbles,e:Math.round(computeElo(state.games).r[state.members[0].id])})');
+    assert.deepEqual(g, { n: 1, t: ['Anna & Carla', 'Beat & Dario'], m: 5, e: 1016 });
   });
   await step('Spontane Partie, jeder für sich, mit neuem Mitglied', async () => {
     await page.click('#fab'); await page.click('.pick.spontan'); await page.selectOption('#gameFormat', 'solo');
@@ -94,7 +94,6 @@ try {
     assert.deepEqual(r.r1, [1, 3, 2]); assert.deepEqual(r.r2, [1, 2, 2]);
     assert.deepEqual(r.e, [1016, 1016, 984, 984, 1000, 1000]); assert.equal(r.duos, 3);
     assert.deepEqual(r.s.c, { n: 1, ahead: 1, behind: 0 });
-    assert.deepEqual(await page.evaluate("[parseDuration('90'),parseDuration('1:30'),parseDuration('2h'),parseDuration(''),Number.isNaN(parseDuration('abc'))]"), [90, 90, 120, null, true]);
   });
   await step('Neu laden: Daten bleiben', async () => { await page.reload(); await page.waitForFunction('dataReady'); assert.equal(await page.evaluate('state.games.length'), 3); });
   await step('Statistiken mit vielen Partien', async () => {
@@ -102,12 +101,12 @@ try {
       const ids = state.members.map(m => m.id); let z = 7; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 40; i++){ const f = ['2v2', '2v2', '2v2', '3v3', '2v2v2', 'solo'][i % 6], F = formatById(f), p = [...ids].map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
         const n = f === 'solo' ? 4 : F.teams, w = Math.floor(rnd() * n);
-        state.games.push(Object.assign(createGame(), { id: 't' + i, created: '2026-0', format: f, winner: w, groupId: i % 3 ? state.groups[0].id : '', durationMin: i % 4 ? 40 + i : null, date: `2026-${String(1 + i % 11).padStart(2, '0')}-1${i % 9}`,
+        state.games.push(Object.assign(createGame(), { id: 't' + i, created: '2026-0', format: f, winner: w, groupId: i % 3 ? state.groups[0].id : '', date: `2026-${String(1 + i % 11).padStart(2, '0')}-1${i % 9}`,
           teams: Array.from({ length: n }, (_, k) => ({ memberIds: p.slice(k * F.size, (k + 1) * F.size), marbles: k !== w && i % 2 ? Math.floor(rnd() * 3) : null })) })); }
       await save('games'); render();
     });
     await noOverflow(); await shot('04-liste'); await tab('stats'); await noOverflow(); await shot('05-allgemein', true);
-    assert.match(await page.innerText('#statsContent'), /Nach Gruppe[\s\S]*Rekorde/);
+    assert.match(await page.innerText('#statsContent'), /Nach Gruppe[\s\S]*Rekorde/); assert.doesNotMatch(await page.innerText('#statsContent'), /dauer|spielzeit|zuletzt|längste partie/i);
     await page.click('[data-mode=group]'); await noOverflow(); assert.equal(await page.locator('#statsGroup option').count(), 2); await shot('06-gruppe', true);
     await page.click('[data-mode=member]'); await noOverflow(); assert.match(await page.innerText('#statsContent'), /Im Team mit[\s\S]*Gegen/); await shot('07-mitglied', true);
     await page.selectOption('#statsYear', '2026'); await page.selectOption('#statsFormat', 'solo'); assert.doesNotMatch(await page.innerText('#statsContent'), /Im Team mit/);
@@ -117,11 +116,15 @@ try {
     if (process.env.SHOTS){ const [im] = await Promise.all([page.waitForEvent('download'), page.click('[data-share=img]')]); await im.saveAs(path.join(process.env.SHOTS, '08-bild.png')); }
   });
   await step('Suche und Filter in der Partienliste', async () => {
-    await page.evaluate(async () => { const g = state.games.find(x => x.id === 't3'); g.notes = 'Revanche im Café'; await save('games'); });
+    /* Alte Partie mit Dauer und Notiz (bis v2): unsichtbar, bleibt aber beim Bearbeiten gespeichert */
+    await page.evaluate(async () => { const g = state.games.find(x => x.id === 't3'); Object.assign(g, { notes: 'Revanche', durationMin: 77, date: '2024-02-03' }); await save('games'); });
     await tab('games'); const all = await page.locator('#gamesList .card').count(); assert.equal(all, 43);
-    await page.click('#btnFind'); await page.fill('#gamesSearch', 'cafe revanche');
+    await page.click('#btnFind'); await page.fill('#gamesSearch', '03.02.2024 gégen');
     assert.equal(await page.locator('#gamesList .card').count(), 1); assert.equal(await page.innerText('#findCount'), '1 von 43 Partien');
-    await page.fill('#gamesSearch', 'gibtsnicht'); assert.match(await page.innerText('#gamesList'), /Keine Partie gefunden/);
+    assert.doesNotMatch(await page.innerText('#gamesList'), /Revanche|77|1 h/);
+    await page.click('#gamesList .card'); await page.click('#gameSave'); await page.waitForSelector('#sheetGame', { state: 'hidden' });
+    assert.deepEqual(await page.evaluate("(g => [g.notes, g.durationMin])(state.games.find(x => x.id === 't3'))"), ['Revanche', 77]);
+    await page.fill('#gamesSearch', 'revanche'); assert.match(await page.innerText('#gamesList'), /Keine Partie gefunden/);
     await page.fill('#gamesSearch', ''); await page.selectOption('#gamesMember', { label: 'Eva' });
     assert.equal(await page.locator('#gamesList .card').count(), await page.evaluate("state.games.filter(g => teamIndex(g, state.members.find(m => m.name === 'Eva').id) >= 0).length"));
     await page.selectOption('#gamesYear', '2026'); await noOverflow(); await shot('11-suche');
@@ -129,14 +132,14 @@ try {
   });
   await step('Spieltag: Siege, Rang, Gruppenauswahl, Bild', async () => {
     const day = await page.evaluate(async () => {
-      const m = state.members.map(x => x.id), mk = (i, a, b, w, gid) => Object.assign(createGame(), { id: 'd' + i, created: 'd' + i, date: '2025-05-02', groupId: gid, winner: w, durationMin: 60, teams: [{ memberIds: a, marbles: w ? 3 : null }, { memberIds: b, marbles: w ? null : 5 }] });
+      const m = state.members.map(x => x.id), mk = (i, a, b, w, gid) => Object.assign(createGame(), { id: 'd' + i, created: 'd' + i, date: '2025-05-02', groupId: gid, winner: w, teams: [{ memberIds: a, marbles: w ? 3 : null }, { memberIds: b, marbles: w ? null : 5 }] });
       window.vorher = state.games; const gid = state.groups[0].id;
       state.games = state.games.concat([mk(1, [m[0], m[1]], [m[2], m[3]], 0, gid), mk(2, [m[0], m[2]], [m[1], m[3]], 0, gid), mk(3, [m[0], m[3]], [m[1], m[2]], 1, '')]); renderGames();
       return dayRows(state.games.filter(g => g.date === '2025-05-02')).map(r => [r.rank, r.name, r.n, r.w]);
     });
     assert.deepEqual(day, [[1, 'Anna', 3, 2], [1, 'Beat', 3, 2], [1, 'Carla', 3, 2], [4, 'Dario', 3, 0]]);
     await page.click('[data-day="2025-05-02"]'); assert.ok(await page.isVisible('#dayGroupWrap')); await noOverflow();
-    assert.equal(await page.locator('#dayContent .card').count(), 4); assert.match(await page.innerText('#dayContent'), /Partie 3 · 1 h[\s\S]*Beat & Carla/); await shot('12-spieltag');
+    assert.equal(await page.locator('#dayContent .card').count(), 4); assert.match(await page.innerText('#dayContent'), /3 Partien · 4 Spielende[\s\S]*Partie 3[\s\S]*Beat & Carla/); await shot('12-spieltag');
     await page.selectOption('#dayGroup', { label: 'Freitagsrunde' }); assert.equal(await page.locator('#dayContent .card').count(), 3);
     await page.waitForFunction('preparedImage && preparedPdf'); const [im] = await Promise.all([page.waitForEvent('download'), page.click('#dayContent [data-share=img]')]);
     assert.equal(im.suggestedFilename(), 'dogbuch-spieltag-2025-05-02.png'); if (process.env.SHOTS) await im.saveAs(path.join(process.env.SHOTS, '13-spieltag-bild.png'));
@@ -162,7 +165,7 @@ try {
     b.data.games = b.data.games.slice(0, 5).concat([{ id: 'kaputt' }]);
     await page.setInputFiles('#importFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(b)) }); await page.waitForFunction('state.games.length===5');
     assert.match(dialogs.pop(), /1 ungültiger Eintrag/); assert.equal(await page.evaluate('state.settings.lastBackup'), lb);
-    const [c] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]); assert.match(await readFile(await c.path(), 'utf8'), /^\ufeffPartie;Datum/);
+    const [c] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]); assert.match(await readFile(await c.path(), 'utf8'), /^\ufeffPartie;Datum;Gruppe;Spielform;Team;Name;Sieger;Rang;Murmeln im Ziel\r/);
   });
   await step('Offline neu laden', async () => { await page.evaluate('navigator.serviceWorker.ready'); await page.waitForTimeout(500); await ctx.setOffline(true); await page.reload(); await page.waitForFunction('dataReady'); assert.equal(await page.evaluate('state.games.length'), 5); await tab('more'); assert.match(await page.innerText('#versionTag'), /^v\d+$/); await ctx.setOffline(false); });
   assert.deepEqual(errors, []);
