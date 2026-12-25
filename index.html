@@ -12,13 +12,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Dogbuch">
 <meta name="theme-color" content="#1B6B78">
+<script>
+/* Vor dem ersten Zeichnen, damit im Dunkeln nichts weiss aufblitzt; die Einstellung aus der Datenbank folgt in applyTheme() */
+document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+</script>
 <style>
 :root{
   color-scheme:light;
   --bg:#F3F6F5; --surface:#FFFFFF; --text:#1F2A2C; --muted:#5F6E71; --line:#D9E2E1;
-  --accent:#1B6B78; --accent-soft:#DCEDEF; --green:#2E7D32; --danger:#B3261E;
+  --accent:#1B6B78; --on-accent:#FFFFFF; --accent-soft:#DCEDEF; --green:#2E7D32; --danger:#B3261E; --danger-line:#E9C2BF;
+  --banner:#FFF4D6; --banner-line:#EAD08A; --loss:#C3CECD; --toast:#1F2A2C; --seg-on:#FFFFFF;
+  --c0:#1B6B78; --c1:#C62828; --c2:#EF7D1A; --c3:#1E5BB8; --c4:#8E44AD; --c5:#2E7D32; --c6:#D81B60; --c7:#6D4C41;
   --radius:14px;
   font-family:'Aptos','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#12191B; --surface:#1C2628; --text:#E6EDED; --muted:#9DB0B2; --line:#344346;
+  --accent:#6CC3D0; --on-accent:#0B2227; --accent-soft:#1D3E45; --green:#81C784; --danger:#FF8A80; --danger-line:#6B3B38;
+  --banner:#3A3118; --banner-line:#6E5C24; --loss:#55666A; --toast:#3A4A4D; --seg-on:#12191B;
+  --c0:#6CC3D0; --c1:#FF6B6B; --c2:#FFA64D; --c3:#7EA8FF; --c4:#C792EA; --c5:#81C784; --c6:#FF80AB; --c7:#BCAAA4;
 }
 *{box-sizing:border-box;}
 [hidden]{display:none !important;}
@@ -49,7 +62,7 @@ main{padding:12px 16px 90px; max-width:720px; margin:0 auto;}
 .page{animation:fade .15s ease;}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .fab{position:fixed; right:18px; bottom:calc(var(--tabbar-h,72px) + 16px); z-index:25; width:58px; height:58px; border-radius:50%;
-  border:0; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(0,0,0,.25);}
+  border:0; background:var(--accent); color:var(--on-accent); font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(0,0,0,.25);}
 
 .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin:10px 0;}
 .card.tap{cursor:pointer; display:block; width:100%; text-align:left;}
@@ -59,8 +72,8 @@ main{padding:12px 16px 90px; max-width:720px; margin:0 auto;}
 .small{font-size:13px;}
 .empty{text-align:center; color:var(--muted); padding:40px 10px;}
 .btn{display:block; width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--surface); text-align:center; margin:8px 0;}
-.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
-.btn.danger{color:var(--danger); border-color:#E9C2BF; margin-top:24px;}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600;}
+.btn.danger{color:var(--danger); border-color:var(--danger-line); margin-top:24px;}
 .btn.inline{display:inline-block; width:auto; padding:9px 12px; margin:0;}
 .btnrow{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;}
 .chip{display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:6px 13px; border-radius:999px; border:1px solid var(--line); background:var(--surface); margin:3px 5px 3px 0; font-size:15px; user-select:none; -webkit-user-select:none;}
@@ -68,7 +81,7 @@ main{padding:12px 16px 90px; max-width:720px; margin:0 auto;}
 .dot{display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid rgba(0,0,0,.25); flex:none;}
 .seg{display:flex; background:var(--line); border-radius:10px; padding:3px; margin:4px 0 8px;}
 .seg button{flex:1; border:0; background:none; padding:8px; border-radius:8px; font-size:15px;}
-.seg button.on{background:var(--surface); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.seg button.on{background:var(--seg-on); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12);}
 .filters{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
 .filters > div{min-width:0;}
 .filters select{padding:8px 10px;}
@@ -87,7 +100,7 @@ th{font-size:12px; color:var(--muted); font-weight:600; overflow-wrap:normal;}
 td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
 .bar{height:10px; border-radius:5px; background:var(--accent); min-width:2px;}
 .barwrap{background:var(--line); border-radius:5px; overflow:hidden; min-width:36px;}
-.banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
+.banner{background:var(--banner); border:1px solid var(--banner-line); border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
 .legend{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:6px;}
 svg text{font-family:inherit;}
 .good{color:var(--green); font-weight:600;}
@@ -96,6 +109,13 @@ svg text{font-family:inherit;}
 .elo.good{color:var(--green);} .elo.bad{color:var(--danger);}
 
 /* Partienliste */
+.findrow{display:grid; grid-template-columns:minmax(0,1fr) 48px; gap:8px;}
+#btnFind{border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:0;}
+#btnFind.on{border-color:var(--accent); background:var(--accent-soft);}
+#findPanel{margin-top:8px;}
+#findCount{margin:6px 2px 2px;}
+.dayhead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0 -2px;}
+.dayhead .btn{padding:7px 12px; font-size:14px;}
 .gteams{margin:6px 0 4px; display:grid; gap:3px;}
 .gteams.solo{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:3px 10px;}
 .gteam{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:15px;}
@@ -122,9 +142,9 @@ body.locked{overflow:hidden;}
 .team-names{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0;}
 .slot{min-height:40px; padding:7px 13px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-weight:600; max-width:100%; overflow-wrap:anywhere;}
 .slot.free{border-style:dashed; background:none; color:var(--muted); font-weight:400;}
-.slot.sel{border-color:var(--accent); background:var(--accent); color:#fff;}
+.slot.sel{border-color:var(--accent); background:var(--accent); color:var(--on-accent);}
 .winbtn{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 14px; font-size:15px; white-space:nowrap;}
-.team.win .winbtn{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+.team.win .winbtn{background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600;}
 .marbles{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; color:var(--muted);}
 .marbles input{width:64px; text-align:center; padding:7px 4px;}
 
@@ -135,7 +155,7 @@ details.card[open] summary{margin-bottom:6px;}
 .sharebar{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0;}
 .sharebar .btn{margin:0;}
 .hidden-file{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
-.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h,72px) + 14px); z-index:80; background:#1F2A2C; color:#fff; padding:10px 16px; border-radius:12px; font-size:15px; max-width:88%; text-align:center;}
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h,72px) + 14px); z-index:80; background:var(--toast); color:#fff; padding:10px 16px; border-radius:12px; font-size:15px; max-width:88%; text-align:center;}
 </style>
 </head>
 <body>
@@ -144,7 +164,16 @@ details.card[open] summary{margin-bottom:6px;}
 <main>
   <section id="page-games" class="page">
     <div id="backupBanner" class="banner" hidden></div>
-    <div class="subhead"><select id="gamesGroupFilter" aria-label="Gruppe filtern"></select></div>
+    <div class="subhead">
+      <div class="findrow"><select id="gamesGroupFilter" aria-label="Gruppe filtern"></select>
+        <button type="button" id="btnFind" aria-label="Suche und Filter" aria-expanded="false" aria-controls="findPanel">🔍</button></div>
+      <div id="findPanel" class="filters" hidden>
+        <input type="search" id="gamesSearch" class="wide" placeholder="Notiz, Name, Gruppe, Datum" aria-label="Partien durchsuchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60">
+        <select id="gamesMember" aria-label="Person filtern"></select>
+        <select id="gamesYear" aria-label="Jahr filtern"></select>
+      </div>
+      <div id="findCount" class="muted small" role="status" hidden></div>
+    </div>
     <div id="gamesList"></div>
   </section>
 
@@ -181,6 +210,12 @@ details.card[open] summary{margin-bottom:6px;}
       <button class="btn" id="btnImport">Backup wiederherstellen</button>
       <input type="file" id="importFile" class="hidden-file" accept="application/json,.json" tabindex="-1" aria-hidden="true">
       <div class="muted small">Die Daten liegen nur auf diesem Gerät. Beim Löschen der App vom Homescreen gehen sie verloren. Backup regelmässig erstellen und z.&nbsp;B. in der Dateien-App oder per Mail sichern.</div>
+    </div>
+    <h2>Darstellung</h2>
+    <div class="card">
+      <label for="themeSelect" style="margin-top:0">Farben</label>
+      <select id="themeSelect"><option value="auto">Wie das Gerät</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+      <div class="muted small" style="margin-top:6px">Geteilte Bilder und PDF bleiben immer hell.</div>
     </div>
     <h2>Statistik</h2>
     <div class="card">
@@ -289,6 +324,14 @@ details.card[open] summary{margin-bottom:6px;}
   </div>
 </div>
 
+<div class="sheet" id="sheetDay" hidden>
+  <div class="sheet-head"><button id="dayClose">Schliessen</button><h2 id="dayTitle">Spieltag</h2><span></span></div>
+  <div class="sheet-body">
+    <div id="dayGroupWrap" hidden><label for="dayGroup">Gruppe</label><select id="dayGroup"></select></div>
+    <div id="dayContent"></div>
+  </div>
+</div>
+
 <div class="sheet" id="sheetShare" hidden>
   <div class="sheet-head"><button id="shareCancel">Abbrechen</button><h2>Datei bereit</h2><span></span></div>
   <div class="sheet-body"><p id="shareName"></p><button class="btn primary" id="shareNow">Jetzt teilen</button></div>
@@ -308,7 +351,7 @@ const FORMATS = [
 ];
 const SOLO_MAX = 6;
 const formatById = id => FORMATS.find(f => f.id === id) || FORMATS[0];
-const CHART_COLORS = ['#1B6B78', '#C62828', '#EF7D1A', '#1E5BB8', '#8E44AD', '#2E7D32', '#D81B60', '#6D4C41'];
+const CHART_COLORS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => `var(--c${i})`);   // hell/dunkel im CSS
 const SPONTAN = '__spontan';
 
 /* ===== Speicher (IndexedDB) – Name und Keys nie ändern ===== */
@@ -356,7 +399,7 @@ const createMember = () => ({ id: '', name: '', archived: false, created: '' });
 const createGroup = () => ({ id: '', name: '', memberIds: [], format: '2v2', created: '' });
 const createTeam = () => ({ memberIds: [], marbles: null });
 const createGame = () => ({ id: '', date: '', groupId: '', format: '2v2', teams: [], winner: -1, durationMin: null, notes: '', created: '', updated: '' });
-const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true });
+const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true, theme: 'auto' });
 const emptyState = () => ({ members: [], groups: [], games: [], settings: createSettings() });
 const state = emptyState();
 
@@ -414,6 +457,7 @@ function normalize(){
   state.settings = Object.assign(createSettings(), state.settings || {});
   if (typeof state.settings.backupReminderDays !== 'number') state.settings.backupReminderDays = 90;
   if (typeof state.settings.eloEnabled !== 'boolean') state.settings.eloEnabled = true;
+  if (!['auto', 'light', 'dark'].includes(state.settings.theme)) state.settings.theme = 'auto';
 }
 
 let dataReady = false;
@@ -443,6 +487,13 @@ async function save(...keys){
 /* Verhindert doppeltes Ausführen bei schnellem Doppeltipp */
 let busy = false;
 const once = fn => async (...args) => { if (busy) return; busy = true; try { await fn(...args); } finally { busy = false; } };
+
+/* ===== Darstellung ===== */
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  const t = state.settings.theme;
+  document.documentElement.dataset.theme = t === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : t;
+}
 
 /* ===== Navigation / Layout ===== */
 let currentPage = 'games';
@@ -629,23 +680,57 @@ const groupLabel = id => { const g = groupById(id); return g ? g.name : 'Spontan
 function lastPlayed(gid){ return state.games.filter(g => g.groupId === gid).map(g => g.date + g.created).sort().pop() || ''; }
 
 function eloTag(d){ const n = Math.round(d); return `<span class="elo ${n > 0 ? 'good' : n < 0 ? 'bad' : ''}">${n > 0 ? '▲ ' + n : n < 0 ? '▼ ' + -n : '± 0'}</span>`; }
+/* Suche und Filter der Partienliste. Zuklappen setzt alles zurück, damit nie ein unsichtbarer Filter wirkt. */
+const FIND_IDS = ['gamesSearch', 'gamesMember', 'gamesYear'];
+const findActive = () => FIND_IDS.some(id => $(id).value.trim());
+const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function fillFind(){
+  setOptions($('gamesMember'), '<option value="">Alle Personen</option>' + [...state.members].sort(byName).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join(''));
+  setOptions($('gamesYear'), yearOptions());
+}
+function findFilter(){
+  const words = fold($('gamesSearch').value).split(/\s+/).filter(Boolean), mid = $('gamesMember').value, year = $('gamesYear').value;
+  return g => {
+    if (mid && teamIndex(g, mid) < 0 || year && !g.date.startsWith(year)) return false;
+    if (!words.length) return true;
+    const text = fold([g.notes, groupLabel(g.groupId), fmtDate(g.date), formatById(g.format).short, ...playersOf(g).map(memberName)].join(' '));
+    return words.every(w => text.includes(w));
+  };
+}
+function toggleFind(){
+  const open = $('findPanel').hidden;
+  $('findPanel').hidden = !open; $('btnFind').classList.toggle('on', open); $('btnFind').setAttribute('aria-expanded', open);
+  if (open) $('gamesSearch').focus(); else FIND_IDS.forEach(id => { $(id).value = ''; });
+  renderGames();
+}
+const yearOptions = () => '<option value="">Alle Jahre</option>' + [...new Set(state.games.map(g => g.date.slice(0, 4)))].sort().reverse().map(y => `<option value="${y}">${y}</option>`).join('');
 function renderGames(){
   setOptions($('gamesGroupFilter'), `<option value="">Alle Partien</option><option value="${SPONTAN}">Spontane Partien</option>` + groupOptions());
   const f = $('gamesGroupFilter').value;
-  const games = state.games.filter(g => matchGroup(g, f)).sort((a, b) => chrono(b, a));
+  fillFind();
+  const inGroup = state.games.filter(g => matchGroup(g, f)), perDay = {};
+  inGroup.forEach(g => { perDay[g.date] = (perDay[g.date] || 0) + 1; });
+  const games = inGroup.filter(findFilter()).sort((a, b) => chrono(b, a));
+  $('findCount').hidden = !findActive();
+  $('findCount').textContent = `${games.length} von ${plural(inGroup.length, 'Partie', 'Partien')}`;
   const lb = state.settings.lastBackup, every = state.settings.backupReminderDays;
   const days = lb ? (Date.now() - new Date(lb).getTime()) / 864e5 : Infinity;
   $('backupBanner').hidden = !(every > 0 && state.games.length >= 3 && days > every);
   $('backupBanner').textContent = lb ? `Letztes Backup vor ${Math.floor(days)} Tagen. Unter «Mehr» ein neues erstellen.` : 'Noch kein Backup erstellt. Unter «Mehr» sichern.';
   const list = $('gamesList');
   if (!state.members.length){ list.innerHTML = '<div class="empty">Willkommen im Dogbuch.<br>Zuerst unter «Mitglieder» die Spielenden erfassen, dann auf Wunsch eine Gruppe anlegen.</div>'; return; }
+  if (!games.length && findActive()){ list.innerHTML = '<div class="empty">Keine Partie gefunden.</div>'; return; }
   if (!games.length){ list.innerHTML = '<div class="empty">Noch keine Partien.<br>Mit + die erste Partie erfassen.</div>'; return; }
   const eloBy = state.settings.eloEnabled ? computeElo([...state.games].sort(chrono)).byGame : {};
+  let day = '';
   list.innerHTML = games.map(g => {
+    /* Tage mit mehreren Partien: Kopfzeile mit Zugang zur Zusammenfassung */
+    const head = g.date !== day && perDay[g.date] > 1 ? `<div class="dayhead"><span class="muted">${fmtDate(g.date)} · ${perDay[g.date]} Partien</span><button type="button" class="btn inline" data-day="${g.date}">📋 Spieltag</button></div>` : '';
+    day = g.date;
     const order = g.teams.map((t, i) => i).sort((a, b) => rankTeam(g, a) - rankTeam(g, b));
     const rows = order.map(i => { const t = g.teams[i], win = i === g.winner, d = (eloBy[g.id] || {})[t.memberIds[0]];
       return `<div class="gteam${win ? ' win' : ''}"><span>${win ? '🏆 ' : ''}${esc(teamName(t))}${!win && t.marbles != null ? ` <span class="muted small">${t.marbles} im Ziel</span>` : ''}</span>${d != null ? eloTag(d) : ''}</div>`; }).join('');
-    return `<button type="button" class="card tap" data-id="${esc(g.id)}"><div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(groupLabel(g.groupId))}</span></div>
+    return head + `<button type="button" class="card tap" data-id="${esc(g.id)}"><div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(groupLabel(g.groupId))}</span></div>
       <div class="gteams${g.format === 'solo' ? ' solo' : ''}">${rows}</div>
       <div class="muted small">${esc(formatById(g.format).short)}${g.durationMin ? ' · ' + fmtMin(g.durationMin) : ''}${g.notes ? ' · 📝 ' + esc(g.notes.length > 60 ? g.notes.slice(0, 59) + '…' : g.notes) : ''}</div></button>`;
   }).join('');
@@ -860,7 +945,7 @@ function blocksHTML(blocks){
       const td = (c, i) => {
         const x = typeof c === 'object' ? c : cell(c);
         const cls = [(b.align || [])[i] === 'r' ? 'num' : '', x.c || ''].filter(Boolean).join(' ');
-        const inner = x.dots ? `<span style="white-space:nowrap">${x.dots.map(w => `<span class="dot" style="width:11px;height:11px;margin-right:3px;border:0;background:${w ? '#2E7D32' : '#C3CECD'}"></span>`).join('')}</span>` : x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
+        const inner = x.dots ? `<span style="white-space:nowrap">${x.dots.map(w => `<span class="dot" style="width:11px;height:11px;margin-right:3px;border:0;background:var(--${w ? 'green' : 'loss'})"></span>`).join('')}</span>` : x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
         return `<td${cls ? ` class="${cls}"` : ''}>${inner}</td>`;
       };
       return `<div class="card">${b.title ? `<h3 style="margin-top:0">${esc(b.title)}</h3>` : ''}<table>
@@ -968,11 +1053,11 @@ function makePdf(jpeg, wPx, hPx){
   return out;
 }
 
-function prepareReport(title, sub, blocks, base){
+function prepareReport(title, sub, blocks, base, date = todayISO()){
   const token = ++reportToken;
   preparedImage = preparedPdf = null;
   const cv = drawReport(title, sub, blocks);
-  const name = base + '-' + todayISO();
+  const name = base + '-' + date;
   cv.toBlob(b => { if (b && token === reportToken) preparedImage = new File([b], name + '.png', { type: 'image/png' }); }, 'image/png');
   cv.toBlob(b => {
     if (!b) return;
@@ -996,9 +1081,9 @@ function cumulativeChart(games, rows){
   const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - v / maxY * (H - P.t - P.b);
   const ticks = [...new Set([0, Math.round(maxY / 2), maxY])];
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Siege kumuliert">`;
-  ticks.forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#D9E2E1"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#5F6E71">${t}</text>`; });
-  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#5F6E71">Partie ${games.length}</text><text x="${P.l}" y="${H - 6}" font-size="10" fill="#5F6E71">1</text>`;
-  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  ticks.forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line)"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" style="fill:var(--muted)">${t}</text>`; });
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" style="fill:var(--muted)">Partie ${games.length}</text><text x="${P.l}" y="${H - 6}" font-size="10" style="fill:var(--muted)">1</text>`;
+  series.forEach(s => { svg += `<polyline fill="none" style="stroke:${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
   svg += '</svg>';
   const legend = '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(s.r.name)}</span>`).join('') + '</div>';
   return `<div class="card"><h3 style="margin-top:0">Siege im Verlauf</h3>${svg}${legend}</div>`;
@@ -1013,11 +1098,11 @@ function eloChart(games, elo, ids, title){
   if (maxY - minY < 40){ minY -= 20; maxY += 20; }
   const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - (v - minY) / (maxY - minY) * (H - P.t - P.b);
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Elo-Verlauf">`;
-  [minY, Math.round((minY + maxY) / 2), maxY].forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#D9E2E1"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#5F6E71">${t}</text>`; });
-  if (minY < ELO_START && maxY > ELO_START) svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(ELO_START)}" y2="${y(ELO_START)}" stroke="#9DAAAC" stroke-dasharray="3 3"/>`;
-  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#5F6E71">Partie ${games.length}</text>`;
-  const series = ids.map((id, i) => ({ id, color: ids.length === 1 ? '#1B6B78' : CHART_COLORS[i % CHART_COLORS.length] }));
-  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${elo.hist[s.id].map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  [minY, Math.round((minY + maxY) / 2), maxY].forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line)"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" style="fill:var(--muted)">${t}</text>`; });
+  if (minY < ELO_START && maxY > ELO_START) svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(ELO_START)}" y2="${y(ELO_START)}" style="stroke:var(--muted)" stroke-dasharray="3 3"/>`;
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" style="fill:var(--muted)">Partie ${games.length}</text>`;
+  const series = ids.map((id, i) => ({ id, color: ids.length === 1 ? 'var(--accent)' : CHART_COLORS[i % CHART_COLORS.length] }));
+  series.forEach(s => { svg += `<polyline fill="none" style="stroke:${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${elo.hist[s.id].map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
   svg += '</svg>';
   const legend = ids.length > 1 ? '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(memberName(s.id))}</span>`).join('') + '</div>' : '';
   return `<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>${svg}${legend}</div>`;
@@ -1031,7 +1116,7 @@ function fillStatsFilters(){
   const spont = `<option value="${SPONTAN}">Spontane Partien</option>`;
   setOptions($('statsGroup'), groupOptions() + spont, recent ? recent.id : SPONTAN);
   setOptions($('statsMemberGroup'), '<option value="">Alle Gruppen</option>' + spont + groupOptions());
-  setOptions($('statsYear'), '<option value="">Alle Jahre</option>' + [...new Set(state.games.map(g => g.date.slice(0, 4)))].sort().reverse().map(y => `<option value="${y}">${y}</option>`).join(''));
+  setOptions($('statsYear'), yearOptions());
   setOptions($('statsFormat'), '<option value="">Alle Spielformen</option>' + FORMATS.map(f => `<option value="${f.id}">${f.short}</option>`).join(''));
   const opt = m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`, ms = [...state.members].sort(byName);
   const act = ms.filter(m => !m.archived), arch = ms.filter(m => m.archived);
@@ -1142,6 +1227,43 @@ function renderMemberStats(games, out){
   prepareReport('Statistik ' + m.name, filterLabel(s.played), blocks, 'dogbuch-' + (m.name.toLowerCase().replace(/[^a-z0-9äöü]+/g, '-').replace(/^-|-$/g, '') || 'mitglied'));
 }
 
+/* ===== Spieltag: alle Partien eines Datums, zum Teilen ===== */
+let dayDate = '';
+function openDay(date){
+  dayDate = date;
+  const gids = [...new Set(state.games.filter(g => g.date === date).map(g => g.groupId))], f = $('gamesGroupFilter').value;
+  $('dayGroup').innerHTML = '<option value="">Alle Partien des Tages</option>' + gids.map(id => `<option value="${esc(id || SPONTAN)}">${esc(id ? groupLabel(id) : 'Spontane Partien')}</option>`).join('');
+  $('dayGroup').value = f; $('dayGroupWrap').hidden = gids.length < 2;
+  openSheet('sheetDay'); renderDay();
+}
+/* Rang nach Siegen des Tages, bei gleich vielen gleicher Rang */
+function dayRows(games){
+  const ids = [...new Set(games.flatMap(playersOf))];
+  const rows = ids.map(id => ({ id, name: memberName(id), n: games.filter(g => teamIndex(g, id) >= 0).length, w: games.filter(g => wonBy(g, id)).length }))
+    .sort((a, b) => b.w - a.w || a.n - b.n || byName(a, b));
+  rows.forEach(r => { r.rank = 1 + rows.filter(x => x.w > r.w).length; });
+  return rows;
+}
+function renderDay(){
+  const f = $('dayGroup').value, games = state.games.filter(g => g.date === dayDate && matchGroup(g, f)).sort(chrono);
+  const rows = dayRows(games), minutes = games.reduce((t, g) => t + (g.durationMin || 0), 0), elo = state.settings.eloEnabled;
+  const by = elo ? computeElo([...state.games].sort(chrono)).byGame : {};
+  const eloDay = id => games.reduce((t, g) => t + ((by[g.id] || {})[id] || 0), 0);
+  const blocks = [
+    { t: 'kpis', items: [[games.length, games.length === 1 ? 'Partie' : 'Partien'], [rows.length, 'Spielende'], [fmtMin(minutes), 'Spielzeit']] },
+    { t: 'table', title: 'Siege', head: ['#', 'Name', 'Part.', 'Siege'].concat(elo ? ['Elo'] : []), align: ['l', 'l', 'r', 'r', 'r'],
+      rows: rows.map(r => [r.rank, r.name + (r.rank === 1 && r.w ? ' 🏆' : ''), r.n, r.w].concat(elo ? [fmtDelta(eloDay(r.id))] : [])) }
+  ].concat(games.map((g, i) => ({ t: 'table', title: `Partie ${i + 1}` + (g.durationMin ? ` · ${fmtMin(g.durationMin)}` : ''), align: ['l', 'r'],
+    rows: g.teams.map((t, k) => k).sort((a, b) => rankTeam(g, a) - rankTeam(g, b)).map(k => {
+      const t = g.teams[k], win = k === g.winner;
+      return [cell((win ? '🏆 ' : '') + teamName(t), win ? { c: 'good' } : {}), win ? 'Sieg' : t.marbles != null ? `${t.marbles} im Ziel` : ''];
+    }) })));
+  const groups = [...new Set(games.map(g => groupLabel(g.groupId)))].join(', ');
+  $('dayTitle').textContent = 'Spieltag ' + fmtDate(dayDate);
+  $('dayContent').innerHTML = shareBar + blocksHTML(blocks);
+  prepareReport('Spieltag ' + fmtDate(dayDate), [groups, plural(games.length, 'Partie', 'Partien')].join(' · '), blocks, 'dogbuch-spieltag', dayDate);
+}
+
 /* ===== Export / Backup ===== */
 let preparedBackup = null, preparedCsv = null;
 function prepareExports(){
@@ -1183,6 +1305,7 @@ function renderMore(){
   $('backupReminder').value = String(state.settings.backupReminderDays);
   if ($('backupReminder').selectedIndex < 0) $('backupReminder').value = '90';
   $('eloEnabled').checked = state.settings.eloEnabled;
+  $('themeSelect').value = state.settings.theme;
   $('aboutInfo').textContent = `Dogbuch, private Statistik für Brändi-Dog-Partien. Offline, ohne Login. ${plural(state.members.length, 'Mitglied', 'Mitglieder')}, ${plural(state.groups.length, 'Gruppe', 'Gruppen')}, ${plural(state.games.length, 'Partie', 'Partien')}.`;
 }
 async function doExport(){
@@ -1202,7 +1325,7 @@ async function doImport(file){
   state.settings = Object.assign(createSettings(), d.settings || {}, { lastBackup: keep });
   normalize();
   if (!await save(...KEYS)) return;
-  render(); toast('Backup wiederhergestellt.');
+  applyTheme(); render(); toast('Backup wiederhergestellt.');
 }
 
 /* ===== Events ===== */
@@ -1215,6 +1338,13 @@ $('fab').addEventListener('click', () => {
 const onCard = (id, fn) => $(id).addEventListener('click', e => { const c = e.target.closest('.card[data-id]'); if (c) fn(c.dataset.id); });
 onCard('gamesList', openGame); onCard('groupsList', openGroup); onCard('membersList', openMember);
 $('gamesGroupFilter').addEventListener('change', renderGames);
+$('btnFind').addEventListener('click', toggleFind);
+$('gamesSearch').addEventListener('input', renderGames);
+$('gamesSearch').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+['gamesMember', 'gamesYear'].forEach(id => $(id).addEventListener('change', renderGames));
+$('gamesList').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
+$('dayClose').addEventListener('click', () => closeSheet('sheetDay'));
+$('dayGroup').addEventListener('change', renderDay);
 
 $('memberCancel').addEventListener('click', () => cancelSheet('sheetMember'));
 $('memberSave').addEventListener('click', once(saveMember));
@@ -1254,13 +1384,15 @@ $('gameTeams').addEventListener('input', e => { if (e.target.dataset.marbles) dr
 
 $('statsMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ statsMode = b.dataset.mode; renderStats(); } });
 ['statsGroup', 'statsMemberGroup', 'statsYear', 'statsFormat', 'statsMember'].forEach(id => $(id).addEventListener('change', renderStats));
-$('statsContent').addEventListener('click', e => { const b = e.target.closest('[data-share]'); if (b) once(() => shareOrDownload(b.dataset.share === 'pdf' ? preparedPdf : preparedImage))(); });
+['statsContent', 'dayContent'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-share]'); if (b) once(() => shareOrDownload(b.dataset.share === 'pdf' ? preparedPdf : preparedImage))(); }));
 
 $('btnExport').addEventListener('click', once(doExport));
 $('btnCsv').addEventListener('click', once(() => shareOrDownload(preparedCsv)));
 $('btnImport').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
 $('importFile').addEventListener('change', once(async e => { const f = e.target.files && e.target.files[0]; if (f) await doImport(f); }));
 $('eloEnabled').addEventListener('change', async e => { state.settings.eloEnabled = e.target.checked; await save('settings'); });
+$('themeSelect').addEventListener('change', async e => { state.settings.theme = e.target.value; applyTheme(); if (!await save('settings')){ applyTheme(); renderMore(); } });
+darkQuery.addEventListener('change', applyTheme);
 $('backupReminder').addEventListener('change', async e => { state.settings.backupReminderDays = +e.target.value; await save('settings'); });
 
 /* ===== Layout-Ereignisse und Start ===== */
@@ -1277,7 +1409,7 @@ document.addEventListener('focusin', () => setTimeout(keepFocusVisible, 50));
 async function showVersion(){ try { if (!('caches' in window)) return; const k = (await caches.keys()).filter(x => x.startsWith('dogbuch-v')).pop(); if (k) $('versionTag').textContent = k.replace('dogbuch-', ''); } catch (e){} }
 async function start(){
   if (!await load()) return;
-  prepareExports(); render(); showVersion();
+  applyTheme(); prepareExports(); render(); showVersion();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 $('btnReload').addEventListener('click', once(start));
