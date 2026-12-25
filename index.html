@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Dogbuch</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dogbuch">
+<meta name="theme-color" content="#1B6B78">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F3F6F5; --surface:#FFFFFF; --text:#1F2A2C; --muted:#5F6E71; --line:#D9E2E1;
+  --accent:#1B6B78; --accent-soft:#DCEDEF; --green:#2E7D32; --danger:#B3261E;
+  --radius:14px;
+  font-family:'Aptos','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html{touch-action:manipulation; -webkit-text-size-adjust:100%;}
+body{margin:0; background:var(--bg); color:var(--text);
+  padding-top:var(--topbar-h,64px); padding-bottom:var(--tabbar-h,72px); font-size:16px; line-height:1.4;}
+input,select,textarea,button{font:inherit; font-size:16px; color:inherit;}
+button{cursor:pointer;}
+input,select,textarea{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface);}
+input[type=checkbox]{width:22px; height:22px; accent-color:var(--accent); flex:none;}
+textarea{min-height:70px; resize:vertical;}
+label,.lbl{display:block; font-size:14px; color:var(--muted); margin:14px 0 4px;}
+label.check{display:flex; align-items:center; gap:10px; color:var(--text); font-size:16px;}
+h2{font-size:18px; margin:20px 0 8px;}
+h3{font-size:16px; margin:0 0 6px;}
+h2.sec{font-size:14px; color:var(--muted); margin:22px 0 4px;}
+
+header.topbar{position:fixed; top:0; left:0; right:0; z-index:20;
+  padding:calc(12px + env(safe-area-inset-top)) 18px 12px; background:var(--bg); border-bottom:1px solid var(--line);}
+header.topbar h1{margin:0; font-size:22px;}
+nav.tabbar{position:fixed; bottom:0; left:0; right:0; z-index:30; display:flex;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line);}
+nav.tabbar button{flex:1; border:0; background:none; padding:6px 2px; font-size:11px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px;}
+nav.tabbar button .ico{font-size:20px; line-height:1;}
+nav.tabbar button.active{color:var(--accent); font-weight:600;}
+
+main{padding:12px 16px 90px; max-width:720px; margin:0 auto;}
+.page{animation:fade .15s ease;}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.fab{position:fixed; right:18px; bottom:calc(var(--tabbar-h,72px) + 16px); z-index:25; width:58px; height:58px; border-radius:50%;
+  border:0; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(0,0,0,.25);}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin:10px 0;}
+.card.tap{cursor:pointer; display:block; width:100%; text-align:left;}
+.row{display:flex; align-items:center; gap:10px;}
+.row.between{justify-content:space-between;}
+.muted{color:var(--muted); font-size:14px;}
+.small{font-size:13px;}
+.empty{text-align:center; color:var(--muted); padding:40px 10px;}
+.btn{display:block; width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--surface); text-align:center; margin:8px 0;}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+.btn.danger{color:var(--danger); border-color:#E9C2BF; margin-top:24px;}
+.btn.inline{display:inline-block; width:auto; padding:9px 12px; margin:0;}
+.btnrow{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;}
+.chip{display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:6px 13px; border-radius:999px; border:1px solid var(--line); background:var(--surface); margin:3px 5px 3px 0; font-size:15px; user-select:none; -webkit-user-select:none;}
+.chip.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:600;}
+.dot{display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid rgba(0,0,0,.25); flex:none;}
+.seg{display:flex; background:var(--line); border-radius:10px; padding:3px; margin:4px 0 8px;}
+.seg button{flex:1; border:0; background:none; padding:8px; border-radius:8px; font-size:15px;}
+.seg button.on{background:var(--surface); font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.filters{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
+.filters > div{min-width:0;}
+.filters select{padding:8px 10px;}
+.filters .wide{grid-column:1 / -1;}
+.form2 input,.form2 select{height:46px; min-width:0; display:block;}
+input[type=date]{-webkit-appearance:none; appearance:none; min-width:0; max-width:100%; display:block; height:46px; text-align:left;}
+input[type=date]::-webkit-date-and-time-value{text-align:left;}
+.subhead{position:-webkit-sticky; position:sticky; top:var(--topbar-h,64px); z-index:5; background:var(--bg); padding:6px 0 4px;}
+.kpis{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0;}
+.kpi{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center;}
+.kpi b{display:block; font-size:20px;}
+.kpi span{font-size:12px; color:var(--muted);}
+table{width:100%; border-collapse:collapse; font-size:14px;}
+th,td{padding:7px 4px; text-align:left; border-bottom:1px solid var(--line); overflow-wrap:anywhere;}
+th{font-size:12px; color:var(--muted); font-weight:600; overflow-wrap:normal;}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.bar{height:10px; border-radius:5px; background:var(--accent); min-width:2px;}
+.barwrap{background:var(--line); border-radius:5px; overflow:hidden; min-width:36px;}
+.banner{background:#FFF4D6; border:1px solid #EAD08A; border-radius:12px; padding:10px 12px; margin:8px 0; font-size:14px;}
+.legend{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:6px;}
+svg text{font-family:inherit;}
+.good{color:var(--green); font-weight:600;}
+.bad{color:var(--danger); font-weight:600;}
+.elo{font-size:12px; font-weight:400; color:var(--muted); white-space:nowrap;}
+.elo.good{color:var(--green);} .elo.bad{color:var(--danger);}
+
+/* Partienliste */
+.gteams{margin:6px 0 4px; display:grid; gap:3px;}
+.gteams.solo{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:3px 10px;}
+.gteam{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:15px;}
+.gteam > span:first-child{overflow-wrap:anywhere;}
+.gteam.win{font-weight:600;}
+
+/* Formulare */
+.sheet{position:fixed; left:0; right:0; top:0; bottom:0; z-index:50; overflow-y:auto; overflow-x:hidden; background:var(--bg);
+  touch-action:pan-y; -webkit-overflow-scrolling:touch; padding-bottom:calc(24px + env(safe-area-inset-bottom));}
+.sheet-head{position:-webkit-sticky; position:sticky; top:0; z-index:2; display:grid; grid-template-columns:92px minmax(0,1fr) 92px; align-items:center;
+  padding:calc(10px + env(safe-area-inset-top)) 8px 10px; background:var(--bg); border-bottom:1px solid var(--line);}
+.sheet-head h2{margin:0; font-size:17px; text-align:center;}
+.sheet-head button{border:0; background:none; color:var(--accent); padding:8px; text-align:left;}
+.sheet-head button.save{font-weight:700; text-align:right;}
+.sheet-body{padding:4px 16px 16px; max-width:720px; margin:0 auto;}
+body.locked{overflow:hidden;}
+.grouplabel{height:46px; line-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:10px; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+.pick{display:flex !important; align-items:center; justify-content:space-between; gap:10px;}
+.pick b{font-size:17px;}
+.pick.spontan{border-color:var(--accent); background:var(--accent-soft);}
+.newmem{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:8px;}
+.team{background:var(--surface); border:2px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0;}
+.team.win{border-color:var(--accent); background:var(--accent-soft);}
+.team-names{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0;}
+.slot{min-height:40px; padding:7px 13px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-weight:600; max-width:100%; overflow-wrap:anywhere;}
+.slot.free{border-style:dashed; background:none; color:var(--muted); font-weight:400;}
+.slot.sel{border-color:var(--accent); background:var(--accent); color:#fff;}
+.winbtn{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 14px; font-size:15px; white-space:nowrap;}
+.team.win .winbtn{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+.marbles{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; color:var(--muted);}
+.marbles input{width:64px; text-align:center; padding:7px 4px;}
+
+details.card summary{cursor:pointer; font-weight:600; list-style-position:inside;}
+details.card[open] summary{margin-bottom:6px;}
+.info p{margin:6px 0; font-size:14px;}
+.info code{background:var(--bg); padding:1px 4px; border-radius:4px; font-size:13px;}
+.sharebar{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0;}
+.sharebar .btn{margin:0;}
+.hidden-file{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h,72px) + 14px); z-index:80; background:#1F2A2C; color:#fff; padding:10px 16px; border-radius:12px; font-size:15px; max-width:88%; text-align:center;}
+</style>
+</head>
+<body>
+<header class="topbar"><h1 id="pageTitle">Partien</h1></header>
+
+<main>
+  <section id="page-games" class="page">
+    <div id="backupBanner" class="banner" hidden></div>
+    <div class="subhead"><select id="gamesGroupFilter" aria-label="Gruppe filtern"></select></div>
+    <div id="gamesList"></div>
+  </section>
+
+  <section id="page-stats" class="page" hidden>
+    <div class="seg" id="statsMode">
+      <button data-mode="all" class="on">Allgemein</button>
+      <button data-mode="group">Gruppe</button>
+      <button data-mode="member">Mitglied</button>
+    </div>
+    <div class="filters">
+      <select id="statsGroup" class="wide" aria-label="Gruppe"></select>
+      <select id="statsMember" aria-label="Mitglied"></select>
+      <select id="statsMemberGroup" aria-label="Gruppe einschränken"></select>
+      <select id="statsYear" aria-label="Jahr"></select>
+      <select id="statsFormat" aria-label="Spielform"></select>
+    </div>
+    <div id="statsContent"></div>
+  </section>
+
+  <section id="page-groups" class="page" hidden><div id="groupsList"></div></section>
+  <section id="page-members" class="page" hidden><div id="membersList"></div></section>
+
+  <section id="page-more" class="page" hidden>
+    <h2>Datensicherung</h2>
+    <div class="card">
+      <div class="muted" id="lastBackupInfo"></div>
+      <label for="backupReminder">Backup-Erinnerung</label>
+      <select id="backupReminder">
+        <option value="30">alle 30 Tage</option><option value="60">alle 60 Tage</option>
+        <option value="90">alle 90 Tage</option><option value="180">alle 180 Tage</option>
+        <option value="365">alle 365 Tage</option><option value="0">keine Erinnerung</option>
+      </select>
+      <button class="btn primary" id="btnExport">Backup erstellen (JSON)</button>
+      <button class="btn" id="btnImport">Backup wiederherstellen</button>
+      <input type="file" id="importFile" class="hidden-file" accept="application/json,.json" tabindex="-1" aria-hidden="true">
+      <div class="muted small">Die Daten liegen nur auf diesem Gerät. Beim Löschen der App vom Homescreen gehen sie verloren. Backup regelmässig erstellen und z.&nbsp;B. in der Dateien-App oder per Mail sichern.</div>
+    </div>
+    <h2>Statistik</h2>
+    <div class="card">
+      <label class="check" style="margin:0"><input type="checkbox" id="eloEnabled"> Elo-Wertung anzeigen</label>
+      <div class="muted small" style="margin-top:6px">Blendet nur die Anzeige ein oder aus, gerechnet wird immer.</div>
+    </div>
+    <details class="card info">
+      <summary>ⓘ So wird die Elo-Wertung berechnet</summary>
+      <p><b>Start:</b> Jedes Mitglied beginnt mit 1000 Punkten.</p>
+      <p><b>Teamstärke:</b> Durchschnitt der Elo-Zahlen im Team. Wer für sich spielt, ist sein eigenes Team.</p>
+      <p><b>Erwartung:</b> <code>E = 1 / (1 + 10^((Elo Gegner − eigene Elo) / 400))</code>. Bei gleicher Stärke sind das 50 %, bei 200 Punkten Vorsprung rund 76 %.</p>
+      <p><b>Veränderung:</b> pro Duell zweier Teams <code>K × (S − E)</code> mit <code>K = 32 / (Anzahl Teams − 1)</code>; S = 1 für Sieg, 0,5 für Gleichstand, 0 für Niederlage. Alle im Team erhalten dieselbe Veränderung.</p>
+      <p><b>Beispiel:</b> 2 gegen 2, alle mit 1000: Beide Sieger erhalten <b>+16</b>, beide Verlierer −16. Sind die Sieger im Schnitt 200 Punkte schwächer, erhalten sie +24.</p>
+      <p><b>Mehr als zwei Teams:</b> Der Sieger schlägt alle anderen. Die übrigen Teams werden nach Murmeln im Ziel gereiht. Fehlt diese Angabe bei einem Team, gelten sie untereinander als gleichauf.</p>
+      <p><b>Welche Partien zählen:</b> Partienliste, Formular und Mitgliederliste = alle Partien. Statistik = nur die Partien der gewählten Filter.</p>
+    </details>
+    <h2>Export</h2>
+    <div class="card"><button class="btn" id="btnCsv" style="margin:0">Alle Partien als CSV (Excel)</button></div>
+    <h2>Über</h2>
+    <div class="card muted small"><div id="aboutInfo"></div>
+      <div style="margin-top:6px">Version: <b id="versionTag">–</b></div></div>
+  </section>
+</main>
+
+<div class="sheet" id="loadError" style="z-index:90" hidden>
+  <div class="sheet-body" style="padding-top:calc(40px + env(safe-area-inset-top))">
+    <h2>Daten konnten nicht geladen werden</h2>
+    <p>Die App hat angehalten, damit nichts überschrieben wird. App vollständig schliessen und neu öffnen oder hier nochmals versuchen.</p>
+    <button class="btn primary" id="btnReload">Erneut versuchen</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<button class="fab" id="fab" aria-label="Neu">+</button>
+<nav class="tabbar">
+  <button data-page="games" class="active"><span class="ico">🎲</span>Partien</button>
+  <button data-page="stats"><span class="ico">📊</span>Statistik</button>
+  <button data-page="groups"><span class="ico">👥</span>Gruppen</button>
+  <button data-page="members"><span class="ico">🙂</span>Mitglieder</button>
+  <button data-page="more"><span class="ico">⚙️</span>Mehr</button>
+</nav>
+
+<div class="sheet" id="sheetMember" hidden>
+  <div class="sheet-head"><button id="memberCancel">Abbrechen</button><h2 id="memberSheetTitle">Mitglied</h2><button class="save" id="memberSave">Sichern</button></div>
+  <div class="sheet-body">
+    <label for="memberName">Name</label>
+    <input type="text" id="memberName" autocomplete="off" maxlength="40">
+    <div id="memberGroupsWrap"><div class="lbl">Gruppen</div><div id="memberGroupChips"></div></div>
+    <label class="check"><input type="checkbox" id="memberArchived"> Archiviert (bei neuen Partien ausblenden)</label>
+    <button class="btn danger" id="memberDelete" hidden>Mitglied löschen</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheetGroup" hidden>
+  <div class="sheet-head"><button id="groupCancel">Abbrechen</button><h2 id="groupSheetTitle">Gruppe</h2><button class="save" id="groupSave">Sichern</button></div>
+  <div class="sheet-body">
+    <label for="groupName">Name</label>
+    <input type="text" id="groupName" autocomplete="off" maxlength="40">
+    <div class="lbl">Mitglieder</div>
+    <div id="groupMemberChips"></div>
+    <div class="newmem">
+      <input type="text" id="groupNewName" placeholder="Neues Mitglied" aria-label="Neues Mitglied" maxlength="40" autocomplete="off">
+      <button type="button" class="btn inline" id="groupNewAdd">Hinzufügen</button>
+    </div>
+    <label for="groupFormat">Übliche Spielform (Vorschlag bei neuen Partien)</label>
+    <select id="groupFormat"></select>
+    <button class="btn danger" id="groupDelete" hidden>Gruppe löschen</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheetPick" hidden>
+  <div class="sheet-head"><button id="pickCancel">Abbrechen</button><h2>Neue Partie</h2><span></span></div>
+  <div class="sheet-body"><div class="muted" style="margin-top:12px">Gruppe wählen oder spontan spielen:</div><div id="pickList"></div></div>
+</div>
+
+<div class="sheet" id="sheetGame" hidden>
+  <div class="sheet-head"><button id="gameCancel">Abbrechen</button><h2 id="gameSheetTitle">Partie</h2><button class="save" id="gameSave">Sichern</button></div>
+  <div class="sheet-body">
+    <div class="filters form2">
+      <div><label for="gameDate">Datum</label><input type="date" id="gameDate"></div>
+      <div><div class="lbl">Gruppe</div><div class="grouplabel" id="gameGroupLabel"></div></div>
+    </div>
+    <div id="gameAssignWrap" hidden>
+      <label for="gameAssign">Einer Gruppe zuweisen</label>
+      <select id="gameAssign"></select>
+      <div class="muted small">Nach dem Sichern nicht umkehrbar. Wer nicht zur Gruppe gehört, bleibt als Gast in der Partie.</div>
+    </div>
+    <label for="gameFormat">Spielform</label>
+    <select id="gameFormat"></select>
+    <button type="button" class="btn" id="btnRepeat" hidden></button>
+    <div class="lbl" id="gamePickLabel"></div>
+    <div id="gamePickChips"></div>
+    <div class="newmem" id="newMemberRow">
+      <input type="text" id="newMemberName" placeholder="Neues Mitglied" aria-label="Neues Mitglied" maxlength="40" autocomplete="off">
+      <button type="button" class="btn inline" id="newMemberAdd">Hinzufügen</button>
+    </div>
+    <div class="row between" style="margin-top:16px"><div class="lbl" style="margin:0">Teams und Sieger</div>
+      <button type="button" class="btn inline" id="btnShuffle">🎲 Auslosen</button></div>
+    <div id="gameTeams"></div>
+    <div class="muted small" id="gameTeamsHint"></div>
+    <label for="gameDuration">Dauer in Minuten (optional, auch 1:30)</label>
+    <input type="text" id="gameDuration" inputmode="text" maxlength="8" autocomplete="off">
+    <label for="gameNotes">Notiz (optional)</label>
+    <textarea id="gameNotes" maxlength="500"></textarea>
+    <button class="btn danger" id="gameDelete" hidden>Partie löschen</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheetShare" hidden>
+  <div class="sheet-head"><button id="shareCancel">Abbrechen</button><h2>Datei bereit</h2><span></span></div>
+  <div class="sheet-body"><p id="shareName"></p><button class="btn primary" id="shareNow">Jetzt teilen</button></div>
+</div>
+
+<script>
+'use strict';
+/* ===== Konstanten ===== */
+const APP_ID = 'dogbuch';
+const BACKUP_VERSION = 1;
+/* Spielformen: teams × size Personen; solo = jeder für sich */
+const FORMATS = [
+  { id: '2v2', label: '2 gegen 2 (4 Personen)', short: '2 gegen 2', teams: 2, size: 2 },
+  { id: '3v3', label: '3 gegen 3 (6 Personen)', short: '3 gegen 3', teams: 2, size: 3 },
+  { id: '2v2v2', label: '2 gegen 2 gegen 2 (6 Personen)', short: '2 gegen 2 gegen 2', teams: 3, size: 2 },
+  { id: 'solo', label: 'Jeder für sich (2–6 Personen)', short: 'Jeder für sich', teams: 0, size: 1 }
+];
+const SOLO_MAX = 6;
+const formatById = id => FORMATS.find(f => f.id === id) || FORMATS[0];
+const CHART_COLORS = ['#1B6B78', '#C62828', '#EF7D1A', '#1E5BB8', '#8E44AD', '#2E7D32', '#D81B60', '#6D4C41'];
+const SPONTAN = '__spontan';
+
+/* ===== Speicher (IndexedDB) – Name und Keys nie ändern ===== */
+const IDB_NAME = 'dogbuch-db', IDB_STORE = 'kv';
+const KEYS = ['members', 'groups', 'games', 'settings'];
+let idbConn = null;
+function openDb(){
+  if (!idbConn){
+    const p = idbConn = new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('Datenbank antwortet nicht')), 5000);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => { clearTimeout(t); const db = req.result;
+        db.onclose = () => { idbConn = null; }; db.onversionchange = () => { db.close(); idbConn = null; }; resolve(db); };
+      req.onerror = () => { clearTimeout(t); reject(req.error); };
+    });
+    p.catch(() => { if (idbConn === p) idbConn = null; });
+  }
+  return idbConn;
+}
+/* Erfüllt erst bei oncomplete (wirklich gespeichert). iOS kappt die Verbindung im Hintergrund: neu öffnen, max. 3 Versuche. */
+async function idbTx(mode, fn){
+  for (let i = 0; ; i++){
+    try {
+      const db = await openDb();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        tx.onerror = tx.onabort = () => rej(tx.error || new Error('Transaktion abgebrochen'));
+        let r; tx.oncomplete = () => res(r ? r.result : undefined);
+        try { r = fn(tx.objectStore(IDB_STORE)); } catch (e){ try { tx.abort(); } catch (x){} rej(e); }
+      });
+    } catch (e){ idbConn = null; if (i >= 2) throw e; await new Promise(r => setTimeout(r, 200 * (i + 1))); }
+  }
+}
+const Storage = {
+  /* Wirft bei Lesefehlern. null heisst wirklich «nicht vorhanden». */
+  async get(key){ const v = await idbTx('readonly', s => s.get(key)); return v === undefined ? null : v; },
+  /* Mehrere Keys in einer Transaktion: alles oder nichts. Liefert true/false. */
+  async setMany(obj){ try { await idbTx('readwrite', s => { for (const [k, v] of Object.entries(obj)) s.put(v, k); }); return true; }
+    catch (e){ console.error('Storage set', e); return false; } }
+};
+
+/* ===== Datenmodell ===== */
+const createMember = () => ({ id: '', name: '', archived: false, created: '' });
+const createGroup = () => ({ id: '', name: '', memberIds: [], format: '2v2', created: '' });
+const createTeam = () => ({ memberIds: [], marbles: null });
+const createGame = () => ({ id: '', date: '', groupId: '', format: '2v2', teams: [], winner: -1, durationMin: null, notes: '', created: '', updated: '' });
+const createSettings = () => ({ lastBackup: '', backupReminderDays: 90, eloEnabled: true });
+const emptyState = () => ({ members: [], groups: [], games: [], settings: createSettings() });
+const state = emptyState();
+
+const $ = id => document.getElementById(id);
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function parseIntSafe(v){ const n = parseInt(String(v || '').replace(/[^\d]/g, ''), 10); return isNaN(n) ? null : n; }
+/* Dauer in Minuten: «90», «1:30», «1h30», «2h». Leer = null, unverständlich = NaN */
+function parseDuration(v){
+  const t = String(v || '').trim().toLowerCase().replace(/\s+/g, '').replace(/min$/, '');
+  if (!t) return null;
+  if (/^\d+$/.test(t)) return +t || null;
+  const m = /^(\d{1,2})(?::([0-5]\d)|h([0-5]?\d)?)$/.exec(t);
+  return m ? (+m[1] * 60 + +(m[2] || m[3] || 0)) || null : NaN;
+}
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fmtDate(iso){ if (!iso) return ''; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function fmtPct(x){ return isFinite(x) ? Math.round(x * 100) + '%' : '–'; }
+function fmtNum(x, d = 1){ return isFinite(x) ? x.toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–'; }
+function fmtMin(m){ if (!isFinite(m) || !m) return '–'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); }
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const memberById = id => state.members.find(m => m.id === id);
+const groupById = id => state.groups.find(g => g.id === id);
+const memberName = id => { const m = memberById(id); return m ? m.name : '(gelöscht)'; };
+const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+const chrono = (a, b) => (a.date + a.created).localeCompare(b.date + b.created);
+
+/* ===== Partie-Logik ===== */
+const playersOf = g => g.teams.flatMap(t => t.memberIds);
+const teamIndex = (g, mid) => g.teams.findIndex(t => t.memberIds.includes(mid));
+const wonBy = (g, mid) => g.winner >= 0 && teamIndex(g, mid) === g.winner;
+const teamName = t => t.memberIds.map(memberName).join(' & ');
+/* Sieger = 1. Übrige nach Murmeln im Ziel, sofern bei allen erfasst; sonst gelten sie als gleichauf (Rang 2). */
+function rankTeam(g, ti){
+  if (ti === g.winner) return 1;
+  const others = g.teams.filter((t, i) => i !== g.winner);
+  if (others.some(t => t.marbles == null)) return 2;
+  return 2 + others.filter(t => t.marbles > g.teams[ti].marbles).length;
+}
+/* Höchstwert für Verlierer: Mit allen Murmeln im Ziel wäre es ein Sieg. Zu zweit kann jede Person zwei Farben führen. */
+function maxMarbles(g){ const f = formatById(g.format); return (f.id === 'solo' ? (g.teams.length === 2 ? 8 : 4) : f.size * 4) - 1; }
+
+function normalizeGame(x){
+  const g = Object.assign(createGame(), x);
+  g.teams = g.teams.filter(t => t && Array.isArray(t.memberIds)).map(t => Object.assign(createTeam(), t, { memberIds: t.memberIds.filter(Boolean) }));
+  if (typeof g.winner !== 'number' || g.winner >= g.teams.length) g.winner = -1;
+  return g;
+}
+const validRow = (k, x) => !!(x && x.id && (k !== 'games' || (Array.isArray(x.teams) && /^\d{4}-\d{2}-\d{2}$/.test(x.date))));
+function normalize(){
+  const rows = k => (Array.isArray(state[k]) ? state[k] : []).filter(x => validRow(k, x));
+  state.members = rows('members').map(x => Object.assign(createMember(), x));
+  state.groups = rows('groups').map(x => { const g = Object.assign(createGroup(), x); if (!Array.isArray(g.memberIds)) g.memberIds = []; return g; });
+  state.games = rows('games').map(normalizeGame);
+  state.settings = Object.assign(createSettings(), state.settings || {});
+  if (typeof state.settings.backupReminderDays !== 'number') state.settings.backupReminderDays = 90;
+  if (typeof state.settings.eloEnabled !== 'boolean') state.settings.eloEnabled = true;
+}
+
+let dataReady = false;
+async function load(){
+  try {
+    const vals = await Promise.all(KEYS.map(k => Storage.get(k)));
+    const empty = emptyState();
+    KEYS.forEach((k, i) => { state[k] = vals[i] !== null ? vals[i] : empty[k]; });
+    normalize(); dataReady = true; $('loadError').hidden = true; document.body.classList.remove('locked');
+  } catch (e){
+    console.error('Laden', e);
+    dataReady = false; $('loadError').hidden = false; document.body.classList.add('locked');
+  }
+  return dataReady;
+}
+/* true = gespeichert. Bei einem Fehler: Meldung und Rückkehr zum zuletzt gespeicherten Stand, das Formular bleibt offen. */
+async function save(...keys){
+  if (!dataReady) return false;
+  if (!await Storage.setMany(Object.fromEntries(keys.map(k => [k, state[k]])))){
+    alert('Speichern fehlgeschlagen. Die Änderung wurde nicht übernommen. Bitte freien Speicherplatz prüfen und nochmals versuchen.');
+    if (await load()){ render(); if (document.querySelector('.sheet:not([hidden])')) document.body.classList.add('locked'); }
+    return false;
+  }
+  prepareExports();
+  return true;
+}
+/* Verhindert doppeltes Ausführen bei schnellem Doppeltipp */
+let busy = false;
+const once = fn => async (...args) => { if (busy) return; busy = true; try { await fn(...args); } finally { busy = false; } };
+
+/* ===== Navigation / Layout ===== */
+let currentPage = 'games';
+const TITLES = { games: 'Partien', stats: 'Statistik', groups: 'Gruppen', members: 'Mitglieder', more: 'Mehr' };
+function measureBars(){
+  const r = document.documentElement.style;
+  r.setProperty('--topbar-h', document.querySelector('header.topbar').offsetHeight + 'px');
+  r.setProperty('--tabbar-h', document.querySelector('nav.tabbar').offsetHeight + 'px');
+}
+/* Nach dem Schliessen der Tastatur rechnen manche iOS-Versionen fixe Elemente falsch: Reflow erzwingen */
+function fixFixedLayoutAfterKeyboard(){
+  if (document.querySelector('.sheet:not([hidden])')) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  const y = window.scrollY;
+  document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = '';
+  window.scrollTo(0, y);
+}
+function showPage(p){
+  currentPage = p;
+  document.querySelectorAll('main .page').forEach(s => { s.hidden = s.id !== 'page-' + p; });
+  document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+  $('pageTitle').textContent = TITLES[p];
+  $('fab').hidden = !['games', 'groups', 'members'].includes(p);
+  window.scrollTo(0, 0);
+  render();
+}
+function render(){ ({ games: renderGames, stats: renderStats, groups: renderGroups, members: renderMembers, more: renderMore })[currentPage](); }
+let toastTimer = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600); }
+
+/* ===== Sheets ===== */
+function fitSheets(){
+  const vv = window.visualViewport;
+  document.querySelectorAll('.sheet:not([hidden])').forEach(s => {
+    if (vv){ s.style.top = vv.offsetTop + 'px'; s.style.height = vv.height + 'px'; s.style.bottom = 'auto'; }
+    else { s.style.top = ''; s.style.height = ''; s.style.bottom = ''; }
+  });
+  keepFocusVisible();
+}
+function keepFocusVisible(){
+  const el = document.activeElement;
+  if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+  const s = el.closest('.sheet'); if (!s) return;
+  const head = s.querySelector('.sheet-head');
+  const top = s.getBoundingClientRect().top + (head ? head.offsetHeight : 0) + 8;
+  const bottom = s.getBoundingClientRect().bottom - 12;
+  const r = el.getBoundingClientRect();
+  if (r.bottom > bottom) s.scrollTop += r.bottom - bottom; else if (r.top < top) s.scrollTop -= top - r.top;
+}
+let formSnapshot = '', formState = null;     // Stand beim Öffnen, um ungesicherte Eingaben zu erkennen
+function openSheet(id, stateFn){
+  const s = $(id);
+  s.style.zIndex = 50 + document.querySelectorAll('.sheet:not([hidden])').length;
+  s.hidden = false; s.scrollTop = 0; document.body.classList.add('locked'); fitSheets();
+  if (stateFn){ formState = stateFn; formSnapshot = JSON.stringify(stateFn()); }
+}
+function closeSheet(id){ const s = $(id); s.hidden = true; s.style.top = s.style.height = s.style.bottom = '';
+  if (!document.querySelector('.sheet:not([hidden])')) document.body.classList.remove('locked'); }
+function cancelSheet(id){ if (JSON.stringify(formState()) !== formSnapshot && !confirm('Eingaben verwerfen?')) return; closeSheet(id); }
+
+const chipHTML = (value, label, on) => `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${!!on}" data-value="${esc(value)}">${esc(label)}</button>`;
+const readChips = c => [...c.querySelectorAll('.chip.on')].map(x => x.dataset.value);
+function toggleChip(e){ const c = e.target.closest('.chip'); if (c) c.setAttribute('aria-pressed', c.classList.toggle('on')); }
+const formatOptions = () => FORMATS.map(f => `<option value="${f.id}">${f.label}</option>`).join('');
+const nameTaken = (list, name, id) => list.some(x => x.name.toLowerCase() === name.toLowerCase() && x.id !== id);
+
+/* ===== Mitglieder ===== */
+function renderMembers(){
+  const list = $('membersList');
+  if (!state.members.length){ list.innerHTML = '<div class="empty">Noch keine Mitglieder.<br>Mit + eine Person erfassen.</div>'; return; }
+  const elo = state.settings.eloEnabled ? computeElo([...state.games].sort(chrono)) : null;
+  const card = m => {
+    const games = state.games.filter(g => teamIndex(g, m.id) >= 0), w = games.filter(g => wonBy(g, m.id)).length;
+    const grps = state.groups.filter(g => g.memberIds.includes(m.id)).map(g => g.name).join(', ');
+    return `<button type="button" class="card tap" data-id="${esc(m.id)}"><div class="row between"><span><b>${esc(m.name)}</b>${elo && elo.r[m.id] != null ? ` <span class="elo">Elo ${fmtElo(elo.r[m.id])}</span>` : ''}</span>
+      <span class="muted" style="white-space:nowrap">${plural(games.length, 'Partie', 'Partien')}${games.length ? ` · ${fmtPct(w / games.length)}` : ''}</span></div>
+      ${grps ? `<div class="muted small">${esc(grps)}</div>` : ''}</button>`;
+  };
+  const active = state.members.filter(m => !m.archived).sort(byName), archived = state.members.filter(m => m.archived).sort(byName);
+  list.innerHTML = (active.length ? active.map(card).join('') : '<div class="muted small">Keine aktiven Mitglieder.</div>') +
+    (archived.length ? `<h2 class="sec">Archiviert (${archived.length})</h2>` + archived.map(card).join('') : '');
+}
+let editMemberId = null;
+const memberForm = () => [$('memberName').value, $('memberArchived').checked, readChips($('memberGroupChips'))];
+function openMember(id){
+  editMemberId = id || null;
+  const m = id ? memberById(id) : createMember();
+  $('memberSheetTitle').textContent = id ? 'Mitglied' : 'Neues Mitglied';
+  $('memberName').value = m.name;
+  $('memberArchived').checked = m.archived;
+  $('memberGroupsWrap').hidden = !state.groups.length;
+  $('memberGroupChips').innerHTML = [...state.groups].sort(byName).map(g => chipHTML(g.id, g.name, !!id && g.memberIds.includes(id))).join('');
+  $('memberDelete').hidden = !id;
+  openSheet('sheetMember', memberForm);
+}
+async function saveMember(){
+  const name = $('memberName').value.trim();
+  if (!name){ alert('Bitte einen Namen eingeben.'); return; }
+  if (nameTaken(state.members, name, editMemberId)){ alert('Diesen Namen gibt es bereits.'); return; }
+  const archived = $('memberArchived').checked, inGroups = readChips($('memberGroupChips'));
+  let id = editMemberId;
+  if (id) Object.assign(memberById(id), { name, archived });
+  else { id = uid(); state.members.push(Object.assign(createMember(), { id, name, archived, created: new Date().toISOString() })); }
+  state.groups.forEach(g => { const has = g.memberIds.includes(id), want = inGroups.includes(g.id);
+    if (want && !has) g.memberIds.push(id); else if (!want && has) g.memberIds = g.memberIds.filter(x => x !== id); });
+  if (!await save('members', 'groups')) return;
+  closeSheet('sheetMember'); render();
+}
+async function deleteMember(){
+  const id = editMemberId, n = state.games.filter(g => teamIndex(g, id) >= 0).length;
+  if (n){ alert(`Dieses Mitglied kommt in ${plural(n, 'Partie', 'Partien')} vor und kann nicht gelöscht werden. Stattdessen «Archiviert» setzen.`); return; }
+  if (!confirm('Mitglied wirklich löschen?')) return;
+  state.members = state.members.filter(m => m.id !== id);
+  state.groups.forEach(g => { g.memberIds = g.memberIds.filter(x => x !== id); });
+  if (!await save('members', 'groups')) return;
+  closeSheet('sheetMember'); render();
+}
+/* Schnellerfassung in Gruppen- und Partie-Formular. Liefert die ID (bestehende Person wird übernommen) oder null. */
+async function quickMember(inputId){
+  const name = $(inputId).value.trim();
+  if (!name){ $(inputId).focus(); return null; }
+  const ex = state.members.find(m => m.name.toLowerCase() === name.toLowerCase());
+  if (ex && ex.archived){ alert(`${ex.name} ist archiviert. Zuerst unter «Mitglieder» wieder aktivieren.`); return null; }
+  let id = ex && ex.id;
+  if (!ex){
+    id = uid(); state.members.push(Object.assign(createMember(), { id, name, created: new Date().toISOString() }));
+    if (!await save('members')) return null;
+  }
+  $(inputId).value = '';
+  return id;
+}
+
+/* ===== Gruppen ===== */
+function renderGroups(){
+  const list = $('groupsList');
+  if (!state.groups.length){ list.innerHTML = '<div class="empty">Noch keine Gruppen.<br>Mit + eine Spielrunde anlegen.</div>'; return; }
+  list.innerHTML = [...state.groups].sort(byName).map(g => {
+    const n = state.games.filter(x => x.groupId === g.id).length, last = lastPlayed(g.id);
+    return `<button type="button" class="card tap" data-id="${esc(g.id)}"><div class="row between"><b>${esc(g.name)}</b><span class="muted" style="white-space:nowrap">${plural(n, 'Partie', 'Partien')}</span></div>
+      <div class="muted small">${esc(g.memberIds.map(memberName).join(', ') || 'keine Mitglieder')}</div>
+      <div class="muted small">${esc(formatById(g.format).short)}${last ? ' · zuletzt ' + fmtDate(last.slice(0, 10)) : ''}</div></button>`;
+  }).join('');
+}
+let editGroupId = null;
+const groupForm = () => [$('groupName').value, $('groupFormat').value, $('groupNewName').value, readChips($('groupMemberChips'))];
+function renderGroupChips(selected){
+  $('groupMemberChips').innerHTML = state.members.filter(m => !m.archived || selected.includes(m.id)).sort(byName).map(m => chipHTML(m.id, m.name, selected.includes(m.id))).join('');
+}
+function openGroup(id){
+  editGroupId = id || null;
+  const g = id ? groupById(id) : createGroup();
+  $('groupSheetTitle').textContent = id ? 'Gruppe' : 'Neue Gruppe';
+  $('groupName').value = g.name; $('groupNewName').value = '';
+  $('groupFormat').innerHTML = formatOptions(); $('groupFormat').value = formatById(g.format).id;
+  renderGroupChips(g.memberIds);
+  $('groupDelete').hidden = !id;
+  openSheet('sheetGroup', groupForm);
+}
+async function saveGroup(){
+  const name = $('groupName').value.trim();
+  if (!name){ alert('Bitte einen Namen eingeben.'); return; }
+  if (nameTaken(state.groups, name, editGroupId)){ alert('Diesen Namen gibt es bereits.'); return; }
+  if ($('groupNewName').value.trim()){ const id = await quickMember('groupNewName'); if (!id) return; renderGroupChips(readChips($('groupMemberChips')).concat(id)); }
+  const data = { name, memberIds: readChips($('groupMemberChips')), format: $('groupFormat').value };
+  if (editGroupId) Object.assign(groupById(editGroupId), data);
+  else state.groups.push(Object.assign(createGroup(), data, { id: uid(), created: new Date().toISOString() }));
+  if (!await save('groups')) return;
+  closeSheet('sheetGroup'); render();
+}
+async function deleteGroup(){
+  const n = state.games.filter(g => g.groupId === editGroupId).length;
+  if (n){ alert(`Zu dieser Gruppe gehören ${plural(n, 'Partie', 'Partien')}. Sie kann erst gelöscht werden, wenn diese gelöscht sind.`); return; }
+  if (!confirm('Gruppe wirklich löschen?')) return;
+  state.groups = state.groups.filter(g => g.id !== editGroupId);
+  if (!await save('groups')) return;
+  closeSheet('sheetGroup'); render();
+}
+
+/* ===== Partienliste ===== */
+const groupOptions = () => [...state.groups].sort(byName).map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+function setOptions(sel, html, fallback){ const v = sel.value; sel.innerHTML = html; sel.value = v || fallback || ''; if (sel.selectedIndex < 0) sel.value = fallback || ''; if (sel.selectedIndex < 0) sel.selectedIndex = 0; }
+const matchGroup = (g, f) => !f || (f === SPONTAN ? !g.groupId : g.groupId === f);
+const groupLabel = id => { const g = groupById(id); return g ? g.name : 'Spontan'; };
+function lastPlayed(gid){ return state.games.filter(g => g.groupId === gid).map(g => g.date + g.created).sort().pop() || ''; }
+
+function eloTag(d){ const n = Math.round(d); return `<span class="elo ${n > 0 ? 'good' : n < 0 ? 'bad' : ''}">${n > 0 ? '▲ ' + n : n < 0 ? '▼ ' + -n : '± 0'}</span>`; }
+function renderGames(){
+  setOptions($('gamesGroupFilter'), `<option value="">Alle Partien</option><option value="${SPONTAN}">Spontane Partien</option>` + groupOptions());
+  const f = $('gamesGroupFilter').value;
+  const games = state.games.filter(g => matchGroup(g, f)).sort((a, b) => chrono(b, a));
+  const lb = state.settings.lastBackup, every = state.settings.backupReminderDays;
+  const days = lb ? (Date.now() - new Date(lb).getTime()) / 864e5 : Infinity;
+  $('backupBanner').hidden = !(every > 0 && state.games.length >= 3 && days > every);
+  $('backupBanner').textContent = lb ? `Letztes Backup vor ${Math.floor(days)} Tagen. Unter «Mehr» ein neues erstellen.` : 'Noch kein Backup erstellt. Unter «Mehr» sichern.';
+  const list = $('gamesList');
+  if (!state.members.length){ list.innerHTML = '<div class="empty">Willkommen im Dogbuch.<br>Zuerst unter «Mitglieder» die Spielenden erfassen, dann auf Wunsch eine Gruppe anlegen.</div>'; return; }
+  if (!games.length){ list.innerHTML = '<div class="empty">Noch keine Partien.<br>Mit + die erste Partie erfassen.</div>'; return; }
+  const eloBy = state.settings.eloEnabled ? computeElo([...state.games].sort(chrono)).byGame : {};
+  list.innerHTML = games.map(g => {
+    const order = g.teams.map((t, i) => i).sort((a, b) => rankTeam(g, a) - rankTeam(g, b));
+    const rows = order.map(i => { const t = g.teams[i], win = i === g.winner, d = (eloBy[g.id] || {})[t.memberIds[0]];
+      return `<div class="gteam${win ? ' win' : ''}"><span>${win ? '🏆 ' : ''}${esc(teamName(t))}${!win && t.marbles != null ? ` <span class="muted small">${t.marbles} im Ziel</span>` : ''}</span>${d != null ? eloTag(d) : ''}</div>`; }).join('');
+    return `<button type="button" class="card tap" data-id="${esc(g.id)}"><div class="row between"><b>${fmtDate(g.date)}</b><span class="muted small">${esc(groupLabel(g.groupId))}</span></div>
+      <div class="gteams${g.format === 'solo' ? ' solo' : ''}">${rows}</div>
+      <div class="muted small">${esc(formatById(g.format).short)}${g.durationMin ? ' · ' + fmtMin(g.durationMin) : ''}${g.notes ? ' · 📝 ' + esc(g.notes.length > 60 ? g.notes.slice(0, 59) + '…' : g.notes) : ''}</div></button>`;
+  }).join('');
+}
+
+/* ===== Partie-Formular ===== */
+let editGameId = null, draft = null, swapId = '';
+function openPick(){
+  if (!state.members.length){ toast('Zuerst Mitglieder erfassen.'); showPage('members'); return; }
+  if (!state.groups.length){ openGame(null, ''); return; }
+  const grps = [...state.groups].sort((a, b) => lastPlayed(b.id).localeCompare(lastPlayed(a.id)) || byName(a, b));
+  $('pickList').innerHTML = `<button type="button" class="card tap pick spontan" data-gid=""><span><b>Spontane Partie</b><span class="muted small" style="display:block">ohne Gruppe, alle Mitglieder wählbar</span></span><span>›</span></button>` +
+    grps.map(g => { const lp = lastPlayed(g.id); return `<button type="button" class="card tap pick" data-gid="${esc(g.id)}"><span><b>${esc(g.name)}</b><span class="muted small" style="display:block">${plural(g.memberIds.length, 'Mitglied', 'Mitglieder')}${lp ? ' · zuletzt ' + fmtDate(lp.slice(0, 10)) : ' · noch nie gespielt'}</span></span><span>›</span></button>`; }).join('');
+  openSheet('sheetPick');
+}
+const gameForm = () => [draft, $('gameDate').value, $('gameAssign').value, $('gameDuration').value, $('gameNotes').value, $('newMemberName').value];
+const lastGameOf = gid => state.games.filter(g => g.groupId === gid).sort(chrono).pop();
+function openGame(id, gid){
+  editGameId = id || null; swapId = '';
+  if (id) draft = JSON.parse(JSON.stringify(state.games.find(g => g.id === id)));
+  else {
+    draft = createGame(); draft.date = todayISO(); draft.groupId = gid || '';
+    const grp = groupById(gid), last = lastGameOf('');
+    setFormat(grp ? grp.format : last ? last.format : '2v2');
+  }
+  $('gameSheetTitle').textContent = id ? 'Partie bearbeiten' : 'Neue Partie';
+  $('gameDate').value = draft.date;
+  $('gameGroupLabel').textContent = groupLabel(draft.groupId);
+  $('gameAssignWrap').hidden = !(id && !draft.groupId && state.groups.length);
+  $('gameAssign').innerHTML = '<option value="">– keine (spontan) –</option>' + groupOptions();
+  $('gameFormat').innerHTML = formatOptions();
+  $('gameDuration').value = draft.durationMin || '';
+  $('gameNotes').value = draft.notes;
+  $('newMemberName').value = ''; $('newMemberRow').hidden = !!draft.groupId;
+  $('gameDelete').hidden = !id;
+  renderGameForm();
+  openSheet('sheetGame', gameForm);
+}
+/* Verteilt die gewählten Personen der Reihe nach auf die neue Spielform */
+function setFormat(fid){
+  const f = formatById(fid), people = playersOf(draft);
+  draft.format = f.id; draft.winner = -1; swapId = '';
+  if (f.id === 'solo') draft.teams = people.slice(0, SOLO_MAX).map(m => Object.assign(createTeam(), { memberIds: [m] }));
+  else draft.teams = Array.from({ length: f.teams }, (_, i) => Object.assign(createTeam(), { memberIds: people.slice(i * f.size, (i + 1) * f.size) }));
+}
+const teamsFull = () => { const f = formatById(draft.format); return f.id === 'solo' ? draft.teams.length >= 2 : draft.teams.every(t => t.memberIds.length === f.size); };
+function togglePlayer(mid){
+  const f = formatById(draft.format), ti = teamIndex(draft, mid); swapId = '';
+  if (ti >= 0){
+    if (f.id === 'solo'){ draft.teams.splice(ti, 1); draft.winner = draft.winner === ti ? -1 : draft.winner > ti ? draft.winner - 1 : draft.winner; }
+    else draft.teams[ti].memberIds = draft.teams[ti].memberIds.filter(x => x !== mid);
+  } else if (f.id === 'solo'){
+    if (draft.teams.length >= SOLO_MAX){ toast(`Höchstens ${SOLO_MAX} Personen.`); return; }
+    draft.teams.push(Object.assign(createTeam(), { memberIds: [mid] }));
+  } else {
+    const t = draft.teams.find(x => x.memberIds.length < f.size);
+    if (!t){ toast('Alle Plätze sind besetzt. Zuerst jemanden abwählen.'); return; }
+    t.memberIds.push(mid);
+  }
+}
+function swapPlayers(a, b){
+  const ta = draft.teams[teamIndex(draft, a)], tb = draft.teams[teamIndex(draft, b)];
+  if (ta === tb) return;
+  const ia = ta.memberIds.indexOf(a), ib = tb.memberIds.indexOf(b);
+  ta.memberIds[ia] = b; tb.memberIds[ib] = a;
+}
+function shuffleTeams(){
+  if (!teamsFull()){ toast('Zuerst alle Plätze besetzen.'); return; }
+  const p = playersOf(draft);
+  for (let i = p.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  draft.teams.forEach(t => { t.memberIds = p.splice(0, t.memberIds.length); t.marbles = null; });
+  draft.winner = -1; swapId = ''; toast('Teams ausgelost.');
+}
+/* Letzte Partie derselben Gruppe, deren Personen alle noch wählbar sind */
+function repeatable(){
+  if (editGameId || playersOf(draft).length) return null;
+  const g = lastGameOf(draft.groupId), grp = groupById(draft.groupId);
+  return g && playersOf(g).every(id => { const m = memberById(id); return m && !m.archived && (!grp || grp.memberIds.includes(id)); }) ? g : null;
+}
+/* Partien zeitlich vor dem Entwurf, damit die Siegchance auch beim Bearbeiten stimmt */
+function eloBefore(){
+  const key = g => g.date + (g.created || '~'), k = ($('gameDate').value || draft.date) + (draft.created || '~');
+  return computeElo(state.games.filter(g => g.id !== editGameId && key(g) < k).sort(chrono)).r;
+}
+function renderGameForm(){
+  const f = formatById(draft.format), solo = f.id === 'solo', grp = groupById(draft.groupId), selected = playersOf(draft);
+  $('gameFormat').value = f.id;
+  const rep = repeatable();
+  $('btnRepeat').hidden = !rep;
+  if (rep) $('btnRepeat').textContent = '↻ Wie letztes Mal: ' + rep.teams.map(teamName).join(rep.format === 'solo' ? ', ' : ' – ');
+  const pool = state.members.filter(m => ((!grp || grp.memberIds.includes(m.id)) && !m.archived) || selected.includes(m.id)).sort(byName);
+  $('gamePickLabel').textContent = solo ? `Wer spielt mit? (${selected.length} gewählt)` : `Wer spielt mit? Teams füllen sich der Reihe nach (${selected.length} von ${f.teams * f.size})`;
+  $('gamePickChips').innerHTML = pool.map(m => chipHTML(m.id, m.name + (grp && !grp.memberIds.includes(m.id) ? ' (Gast)' : ''), selected.includes(m.id))).join('') ||
+    `<div class="muted small">${grp ? 'Diese Gruppe hat keine Mitglieder. Unter «Gruppen» Personen zuordnen.' : 'Noch keine aktiven Mitglieder.'}</div>`;
+  $('btnShuffle').hidden = solo;
+  const full = teamsFull(), r = state.settings.eloEnabled && full ? eloBefore() : null;
+  const rate = t => t.memberIds.reduce((s, id) => s + (r[id] != null ? r[id] : ELO_START), 0) / t.memberIds.length;
+  $('gameTeams').innerHTML = draft.teams.map((t, i) => {
+    const win = i === draft.winner;
+    let info = '';
+    if (r){ const a = rate(t); info = `Elo ${solo ? '' : 'Ø '}${fmtElo(a)}`; if (draft.teams.length === 2) info += ` · Siegchance ${fmtPct(eloExpect(a, rate(draft.teams[1 - i])))}`; }
+    const slots = t.memberIds.map(id => `<button type="button" class="slot${id === swapId ? ' sel' : ''}" data-swap="${esc(id)}">${esc(memberName(id))}</button>`).join('') +
+      '<span class="slot free">frei</span>'.repeat(f.size - t.memberIds.length);
+    return `<div class="team${win ? ' win' : ''}" data-i="${i}">
+      <div class="row between"><div>${solo ? `<b>${esc(teamName(t))}</b>` : `<b>Team ${i + 1}</b>`}<div class="muted small">${info}</div></div>
+        <button type="button" class="winbtn" data-win="${i}" aria-pressed="${win}">🏆 ${win ? 'Sieger' : 'Gewonnen'}</button></div>
+      ${solo ? '' : `<div class="team-names">${slots}</div>`}
+      ${draft.winner >= 0 && !win ? `<div class="marbles"><label for="marble${i}" style="margin:0">Murmeln im Ziel (optional, 0–${maxMarbles(draft)})</label><input type="text" id="marble${i}" data-marbles="${i}" inputmode="numeric" maxlength="2" value="${t.marbles != null ? t.marbles : ''}"></div>` : ''}
+    </div>`;
+  }).join('');
+  $('gameTeamsHint').textContent = solo ? (draft.teams.length ? '' : 'Noch niemand gewählt.') : selected.length > 1 ? 'Zum Tauschen zwei Namen aus verschiedenen Teams nacheinander antippen.' : '';
+}
+async function saveGame(){
+  const f = formatById(draft.format);
+  if ($('newMemberName').value.trim() && !$('newMemberRow').hidden){ alert('Im Feld «Neues Mitglied» steht noch ein Name. Zuerst «Hinzufügen» antippen oder das Feld leeren.'); return; }
+  if (!teamsFull()){ alert(f.id === 'solo' ? 'Bitte mindestens 2 Personen wählen.' : `Für «${f.short}» braucht es ${f.teams * f.size} Personen.`); return; }
+  if (draft.winner < 0){ alert(f.id === 'solo' ? 'Bitte antippen, wer gewonnen hat.' : 'Bitte das Siegerteam antippen.'); return; }
+  const duration = parseDuration($('gameDuration').value);
+  if (Number.isNaN(duration)){ alert('Dauer bitte in Minuten (90) oder als Stunden:Minuten (1:30) eingeben.'); return; }
+  const max = maxMarbles(draft);
+  if (draft.teams.some((t, i) => i !== draft.winner && t.marbles > max)){ alert(`Murmeln im Ziel: Wer verloren hat, kann höchstens ${max} im Ziel haben.`); return; }
+  const g = JSON.parse(JSON.stringify(draft)), now = new Date().toISOString();
+  g.teams[g.winner].marbles = null;
+  g.date = $('gameDate').value || todayISO();
+  if (!$('gameAssignWrap').hidden && $('gameAssign').value) g.groupId = $('gameAssign').value;
+  g.durationMin = duration; g.notes = $('gameNotes').value.trim(); g.updated = now;
+  if (editGameId) state.games[state.games.findIndex(x => x.id === editGameId)] = g;
+  else { g.id = uid(); g.created = now; state.games.push(g); }
+  if (!await save('games')) return;
+  closeSheet('sheetGame'); render(); toast('Partie gesichert.');
+}
+async function deleteGame(){
+  if (!confirm('Partie wirklich löschen?')) return;
+  state.games = state.games.filter(g => g.id !== editGameId);
+  if (!await save('games')) return;
+  closeSheet('sheetGame'); render();
+}
+
+/* ===== Elo (immer berechnet, Anzeige schaltbar) =====
+   Start 1000. Teamstärke = Durchschnitt. Duelle aller Teams paarweise nach Rang, K = 32, pro Duell K/(Teams-1). */
+const ELO_START = 1000, ELO_K = 32;
+const eloExpect = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
+function computeElo(games){
+  const r = {}, last = {}, hist = {}, peak = {}, low = {}, byGame = {};
+  games.forEach((g, gi) => {
+    playersOf(g).forEach(id => { if (r[id] == null){ r[id] = peak[id] = low[id] = ELO_START; hist[id] = [[gi, ELO_START]]; } });
+    const n = g.teams.length;
+    if (n < 2 || g.winner < 0 || g.teams.some(t => !t.memberIds.length)) return;
+    const k = ELO_K / (n - 1), d = g.teams.map(() => 0), rank = g.teams.map((t, i) => rankTeam(g, i));
+    const avg = g.teams.map(t => t.memberIds.reduce((s, id) => s + r[id], 0) / t.memberIds.length);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+      const x = k * ((rank[i] < rank[j] ? 1 : rank[i] > rank[j] ? 0 : 0.5) - eloExpect(avg[i], avg[j]));
+      d[i] += x; d[j] -= x;
+    }
+    const by = byGame[g.id] = {};
+    g.teams.forEach((t, i) => t.memberIds.forEach(id => {
+      by[id] = last[id] = d[i]; r[id] += d[i]; hist[id].push([gi + 1, r[id]]);
+      peak[id] = Math.max(peak[id], r[id]); low[id] = Math.min(low[id], r[id]);
+    }));
+  });
+  return { r, last, hist, peak, low, byGame };
+}
+const fmtElo = v => isFinite(v) ? String(Math.round(v)) : '–';
+function fmtDelta(v){ if (!isFinite(v)) return cell('–'); const n = Math.round(v); return n > 0 ? cell('▲ ' + n, { c: 'good' }) : n < 0 ? cell('▼ ' + Math.abs(n), { c: 'bad' }) : cell('± 0'); }
+
+/* ===== Statistik: Berechnung ===== */
+const MIN_RANKED = 5, MIN_DUO = 3;   // Wer weniger Partien hat, steht am Schluss und erhält keinen Pokal
+const inc = (o, k, win) => { const x = o[k] = o[k] || { n: 0, w: 0 }; x.n++; if (win) x.w++; return x; };
+function memberStats(mid, games){
+  const s = { results: [], played: 0, wins: 0, minutes: 0, bestStreak: 0, curStreak: 0, partners: {}, opp: {}, formats: {}, groups: {} };
+  games.forEach(g => {
+    const ti = teamIndex(g, mid); if (ti < 0) return;
+    const win = ti === g.winner, mine = rankTeam(g, ti);
+    s.played++; if (win) s.wins++; s.results.push(win); s.minutes += g.durationMin || 0;
+    s.curStreak = win ? s.curStreak + 1 : 0; s.bestStreak = Math.max(s.bestStreak, s.curStreak);
+    const f = inc(s.formats, g.format, win);
+    if (!win && g.teams[ti].marbles != null){ f.mn = (f.mn || 0) + 1; f.ms = (f.ms || 0) + g.teams[ti].marbles; }
+    inc(s.groups, g.groupId && groupById(g.groupId) ? g.groupId : '', win);
+    g.teams[ti].memberIds.forEach(o => { if (o !== mid) inc(s.partners, o, win); });
+    g.teams.forEach((t, i) => { if (i === ti) return; const other = rankTeam(g, i);
+      t.memberIds.forEach(o => { const h = s.opp[o] = s.opp[o] || { n: 0, ahead: 0, behind: 0 }; h.n++; if (mine < other) h.ahead++; else if (mine > other) h.behind++; }); });
+  });
+  return s;
+}
+function rankingOf(games){
+  const per = {};
+  const rows = [...new Set(games.flatMap(playersOf))].map(id => { const s = per[id] = memberStats(id, games);
+    return { id, name: memberName(id), played: s.played, wins: s.wins, rate: s.wins / s.played }; })
+    .sort((a, b) => ((b.played >= MIN_RANKED) - (a.played >= MIN_RANKED)) || (b.rate - a.rate) || (b.wins - a.wins) || byName(a, b));
+  return { rows, per };
+}
+/* Alle Zweierpaare, die im selben Team gespielt haben (3 gegen 3 = drei Paare pro Team) */
+function duoStats(games){
+  const d = {};
+  games.forEach(g => g.teams.forEach((t, ti) => { const m = [...t.memberIds].sort();
+    for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) inc(d, m[i] + '|' + m[j], ti === g.winner); }));
+  return Object.entries(d).map(([k, v]) => ({ name: k.split('|').map(memberName).sort((a, b) => a.localeCompare(b, 'de')).join(' & '), n: v.n, w: v.w, rate: v.w / v.n }))
+    .sort((a, b) => ((b.n >= MIN_DUO) - (a.n >= MIN_DUO)) || (b.rate - a.rate) || (b.n - a.n) || byName(a, b));
+}
+const avgDur = games => { const d = games.filter(g => g.durationMin); return d.reduce((t, g) => t + g.durationMin, 0) / d.length; };
+
+/* ===== Statistik: Darstellung (Bildschirm, Bild, PDF) ===== */
+/* ---- Blöcke: eine Beschreibung für Bildschirm, Bild und PDF ---- */
+const cell = (v, o) => Object.assign({ v: String(v) }, o || {});
+
+function blocksHTML(blocks){
+  return blocks.map(b => {
+    if (b.t === 'html') return b.html;
+    if (b.t === 'kpis') return `<div class="kpis">${b.items.map(([v, l]) => kpi(v, l)).join('')}</div>`;
+    if (b.t === 'table'){
+      const al = i => (b.align || [])[i] === 'r' ? ' class="num"' : '';
+      const td = (c, i) => {
+        const x = typeof c === 'object' ? c : cell(c);
+        const cls = [(b.align || [])[i] === 'r' ? 'num' : '', x.c || ''].filter(Boolean).join(' ');
+        const inner = x.dots ? `<span style="white-space:nowrap">${x.dots.map(w => `<span class="dot" style="width:11px;height:11px;margin-right:3px;border:0;background:${w ? '#2E7D32' : '#C3CECD'}"></span>`).join('')}</span>` : x.bar != null ? `<div class="row" style="gap:6px"><div style="flex:1">${rateBar(x.bar)}</div><span class="small">${esc(x.v)}</span></div>` : esc(x.v);
+        return `<td${cls ? ` class="${cls}"` : ''}>${inner}</td>`;
+      };
+      return `<div class="card">${b.title ? `<h3 style="margin-top:0">${esc(b.title)}</h3>` : ''}<table>
+        ${b.head ? `<thead><tr>${b.head.map((h, i) => `<th${al(i)}>${esc(h)}</th>`).join('')}</tr></thead>` : ''}
+        <tbody>${b.rows.map(r => `<tr>${r.map(td).join('')}</tr>`).join('')}</tbody></table>
+        ${b.note ? `<div class="muted small" style="margin-top:6px">${esc(b.note)}</div>` : ''}</div>`;
+    }
+    return '';
+  }).join('');
+}
+
+function drawReport(title, sub, blocks){
+  const W = 820, P = 28, scale = 2;
+  const cv = document.createElement('canvas');
+  const c = cv.getContext('2d');
+  const font = (w, sz) => `${w} ${sz}px 'Segoe UI', system-ui, -apple-system, sans-serif`;
+  const txt = x => typeof x === 'object' ? x.v : String(x);
+  // Höhe bestimmen
+  let H = 120;
+  const tables = blocks.filter(b => b.t === 'table' || b.t === 'kpis');
+  tables.forEach(b => {
+    if (b.t === 'kpis') H += Math.ceil(b.items.length / 3) * 86 + 10;
+    else H += (b.title ? 40 : 0) + (b.head ? 32 : 0) + b.rows.length * 34 + (b.note ? 26 : 0) + 24;
+  });
+  H += 30;
+  cv.width = W * scale; cv.height = H * scale; c.scale(scale, scale);
+  c.fillStyle = '#F3F6F5'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#1B6B78'; c.fillRect(0, 0, W, 72);
+  c.fillStyle = '#fff'; c.font = font(700, 26); c.textBaseline = 'alphabetic'; c.fillText(title, P, 46);
+  c.fillStyle = '#1F2A2C'; c.font = font(400, 16); c.fillText(sub, P, 102);
+  let y = 120;
+  tables.forEach(b => {
+    if (b.t === 'kpis'){
+      const bw = (W - 2 * P - 2 * 12) / 3;
+      b.items.forEach(([v, l], i) => {
+        const x = P + (i % 3) * (bw + 12), yy = y + Math.floor(i / 3) * 86;
+        c.fillStyle = '#fff'; c.strokeStyle = '#D9E2E1'; c.lineWidth = 1;
+        c.beginPath(); c.roundRect ? c.roundRect(x, yy, bw, 74, 12) : c.rect(x, yy, bw, 74); c.fill(); c.stroke();
+        c.textAlign = 'center'; c.fillStyle = '#1F2A2C'; c.font = font(700, 24); c.fillText(String(v), x + bw / 2, yy + 36);
+        c.fillStyle = '#5F6E71'; c.font = font(400, 13); c.fillText(l, x + bw / 2, yy + 60); c.textAlign = 'left';
+      });
+      y += Math.ceil(b.items.length / 3) * 86 + 10; return;
+    }
+    const top = y;
+    const h = (b.title ? 40 : 0) + (b.head ? 32 : 0) + b.rows.length * 34 + (b.note ? 26 : 0) + 12;
+    c.fillStyle = '#fff'; c.strokeStyle = '#D9E2E1'; c.beginPath(); c.roundRect ? c.roundRect(P - 8, top, W - 2 * P + 16, h, 12) : c.rect(P - 8, top, W - 2 * P + 16, h); c.fill(); c.stroke();
+    y += 8;
+    if (b.title){ c.fillStyle = '#1F2A2C'; c.font = font(700, 18); c.fillText(b.title, P + 4, y + 22); y += 40; }
+    // Spaltenbreiten nach Inhalt
+    const ncol = (b.head || b.rows[0] || []).length;
+    const widths = new Array(ncol).fill(30);
+    c.font = font(400, 15);
+    [b.head || []].concat(b.rows).forEach(r => r.forEach((x, i) => { widths[i] = Math.max(widths[i], (typeof x === 'object' && x.dots ? x.dots.length * 16 : c.measureText(txt(x)).width) + 18 + (typeof x === 'object' && x.bar != null ? 70 : 0)); }));
+    const avail = W - 2 * P - 8, sum = widths.reduce((a, v) => a + v, 0);
+    const f = avail / sum; const xs = []; let acc = P + 4; widths.forEach(w => { xs.push(acc); acc += w * f; });
+    const colW = i => widths[i] * f - 10;
+    const put = (x, i, yy, bold, color) => {
+      const r = (b.align || [])[i] === 'r';
+      c.font = font(bold ? 600 : 400, bold === 'head' ? 13 : 15);
+      c.fillStyle = color || '#1F2A2C';
+      let s = txt(x);
+      while (s.length > 1 && c.measureText(s).width > colW(i)) s = s.slice(0, -2) + '…';
+      if (typeof x === 'object' && x.dots){
+        x.dots.forEach((w, k) => { c.fillStyle = w ? '#2E7D32' : '#C3CECD'; c.beginPath(); c.arc(xs[i] + 6 + k * 16, yy - 5, 6, 0, Math.PI * 2); c.fill(); });
+        return;
+      }
+      if (typeof x === 'object' && x.bar != null){
+        const bx = xs[i], bw = 60;
+        c.fillStyle = '#D9E2E1'; c.fillRect(bx, yy - 11, bw, 9); c.fillStyle = '#1B6B78'; c.fillRect(bx, yy - 11, Math.max(2, bw * x.bar), 9);
+        c.fillStyle = color || '#1F2A2C'; c.textAlign = 'left'; c.fillText(s, bx + bw + 8, yy); return;
+      }
+      if (r){ c.textAlign = 'right'; c.fillText(s, xs[i] + colW(i), yy); c.textAlign = 'left'; } else c.fillText(s, xs[i], yy);
+    };
+    if (b.head){ b.head.forEach((x, i) => put(x, i, y + 20, 'head', '#5F6E71')); y += 32; }
+    b.rows.forEach(r => {
+      c.strokeStyle = '#D9E2E1'; c.beginPath(); c.moveTo(P + 4, y); c.lineTo(W - P - 4, y); c.stroke();
+      r.forEach((x, i) => put(x, i, y + 23, false, typeof x === 'object' && x.c ? (x.c === 'good' ? '#2E7D32' : '#B3261E') : null));
+      y += 34;
+    });
+    if (b.note){ c.fillStyle = '#5F6E71'; c.font = font(400, 12); c.fillText(b.note, P + 4, y + 18); y += 26; }
+    y = top + h + 12;
+  });
+  c.fillStyle = '#5F6E71'; c.font = font(400, 12); c.fillText('Dogbuch · Stand ' + fmtDate(todayISO()), P, H - 12);
+  return cv;
+}
+
+/* Minimales PDF: eine Seite, JPEG direkt eingebettet (DCTDecode) */
+function makePdf(jpeg, wPx, hPx){
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const W = 595.28, H = +(W * hPx / wPx).toFixed(2);
+  const content = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const obj = (n, body) => { offs[n] = len; add(`${n} 0 obj\n`); body(); add('\nendobj\n'); };
+  obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`));
+  obj(4, () => add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
+  obj(5, () => { add(`<< /Type /XObject /Subtype /Image /Width ${wPx} /Height ${hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); add(jpeg); add('\nendstream'); });
+  const xref = len;
+  add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}`);
+  add(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(len); let o = 0; parts.forEach(p => { out.set(p, o); o += p.length; });
+  return out;
+}
+
+function prepareReport(title, sub, blocks, base){
+  const token = ++reportToken;
+  preparedImage = preparedPdf = null;
+  const cv = drawReport(title, sub, blocks);
+  const name = base + '-' + todayISO();
+  cv.toBlob(b => { if (b && token === reportToken) preparedImage = new File([b], name + '.png', { type: 'image/png' }); }, 'image/png');
+  cv.toBlob(b => {
+    if (!b) return;
+    b.arrayBuffer().then(buf => {
+      if (token !== reportToken) return;
+      preparedPdf = new File([makePdf(new Uint8Array(buf), cv.width, cv.height)], name + '.pdf', { type: 'application/pdf' });
+    });
+  }, 'image/jpeg', 0.9);
+}
+const shareBar = '<div class="sharebar"><button class="btn" data-share="img">Als Bild teilen</button><button class="btn" data-share="pdf">Als PDF teilen</button></div>';
+
+function kpi(v, l){ return `<div class="kpi"><b>${v}</b><span>${l}</span></div>`; }
+function rateBar(rate){ return `<div class="barwrap"><div class="bar" style="width:${Math.round(rate * 100)}%"></div></div>`; }
+
+function cumulativeChart(games, rows){
+  const top = rows.slice(0, 8);
+  if (games.length < 2 || !top.length) return '';
+  const W = 340, H = 180, P = { l: 26, r: 8, t: 8, b: 22 };
+  const series = top.map((r, i) => { let c = 0; const pts = [[0, 0]]; games.forEach((g, gi) => { if (wonBy(g, r.id)) c++; pts.push([gi + 1, c]); }); return { r, pts, color: CHART_COLORS[i % CHART_COLORS.length] }; });
+  const maxY = Math.max(1, ...series.map(s => s.pts[s.pts.length - 1][1]));
+  const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - v / maxY * (H - P.t - P.b);
+  const ticks = [...new Set([0, Math.round(maxY / 2), maxY])];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Siege kumuliert">`;
+  ticks.forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#D9E2E1"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#5F6E71">${t}</text>`; });
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#5F6E71">Partie ${games.length}</text><text x="${P.l}" y="${H - 6}" font-size="10" fill="#5F6E71">1</text>`;
+  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${s.pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  svg += '</svg>';
+  const legend = '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(s.r.name)}</span>`).join('') + '</div>';
+  return `<div class="card"><h3 style="margin-top:0">Siege im Verlauf</h3>${svg}${legend}</div>`;
+}
+
+function eloChart(games, elo, ids, title){
+  ids = ids.filter(id => elo.hist[id]).slice(0, 8);
+  if (games.length < 2 || !ids.length) return '';
+  const W = 340, H = 180, P = { l: 34, r: 8, t: 8, b: 22 };
+  const all = ids.flatMap(id => elo.hist[id].map(p => p[1]));
+  let minY = Math.floor((Math.min(...all) - 5) / 10) * 10, maxY = Math.ceil((Math.max(...all) + 5) / 10) * 10;
+  if (maxY - minY < 40){ minY -= 20; maxY += 20; }
+  const x = v => P.l + v / games.length * (W - P.l - P.r), y = v => H - P.b - (v - minY) / (maxY - minY) * (H - P.t - P.b);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Elo-Verlauf">`;
+  [minY, Math.round((minY + maxY) / 2), maxY].forEach(t => { svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(t)}" y2="${y(t)}" stroke="#D9E2E1"/><text x="${P.l - 5}" y="${y(t) + 4}" font-size="10" text-anchor="end" fill="#5F6E71">${t}</text>`; });
+  if (minY < ELO_START && maxY > ELO_START) svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(ELO_START)}" y2="${y(ELO_START)}" stroke="#9DAAAC" stroke-dasharray="3 3"/>`;
+  svg += `<text x="${W - P.r}" y="${H - 6}" font-size="10" text-anchor="end" fill="#5F6E71">Partie ${games.length}</text>`;
+  const series = ids.map((id, i) => ({ id, color: ids.length === 1 ? '#1B6B78' : CHART_COLORS[i % CHART_COLORS.length] }));
+  series.forEach(s => { svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${elo.hist[s.id].map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`; });
+  svg += '</svg>';
+  const legend = ids.length > 1 ? '<div class="legend">' + series.map(s => `<span class="row" style="gap:4px"><span class="dot" style="background:${s.color};border:0"></span>${esc(memberName(s.id))}</span>`).join('') + '</div>' : '';
+  return `<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>${svg}${legend}</div>`;
+}
+
+/* ===== Statistik: Anzeige ===== */
+let statsMode = 'all';
+let preparedImage = null, preparedPdf = null, reportToken = 0;
+function fillStatsFilters(){
+  const recent = [...state.groups].sort((a, b) => lastPlayed(b.id).localeCompare(lastPlayed(a.id)))[0];
+  const spont = `<option value="${SPONTAN}">Spontane Partien</option>`;
+  setOptions($('statsGroup'), groupOptions() + spont, recent ? recent.id : SPONTAN);
+  setOptions($('statsMemberGroup'), '<option value="">Alle Gruppen</option>' + spont + groupOptions());
+  setOptions($('statsYear'), '<option value="">Alle Jahre</option>' + [...new Set(state.games.map(g => g.date.slice(0, 4)))].sort().reverse().map(y => `<option value="${y}">${y}</option>`).join(''));
+  setOptions($('statsFormat'), '<option value="">Alle Spielformen</option>' + FORMATS.map(f => `<option value="${f.id}">${f.short}</option>`).join(''));
+  const opt = m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`, ms = [...state.members].sort(byName);
+  const act = ms.filter(m => !m.archived), arch = ms.filter(m => m.archived);
+  setOptions($('statsMember'), act.map(opt).join('') + (arch.length ? `<optgroup label="Archiviert">${arch.map(opt).join('')}</optgroup>` : ''));
+  $('statsGroup').hidden = statsMode !== 'group';
+  $('statsMember').hidden = $('statsMemberGroup').hidden = statsMode !== 'member';
+}
+const statsGroupFilter = () => statsMode === 'group' ? $('statsGroup').value : statsMode === 'member' ? $('statsMemberGroup').value : '';
+function statsGames(){
+  const gid = statsGroupFilter(), year = $('statsYear').value, fmt = $('statsFormat').value;
+  return state.games.filter(g => matchGroup(g, gid) && (!year || g.date.startsWith(year)) && (!fmt || g.format === fmt)).sort(chrono);
+}
+const groupFilterName = v => !v ? 'Alle Partien' : v === SPONTAN ? 'Spontane Partien' : groupLabel(v);
+const filterLabel = n => [groupFilterName(statsGroupFilter()), $('statsYear').value || 'alle Jahre', $('statsFormat').value ? formatById($('statsFormat').value).short : 'alle Spielformen', plural(n, 'Partie', 'Partien')].join(' · ');
+
+function renderStats(){
+  fillStatsFilters();
+  document.querySelectorAll('#statsMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === statsMode));
+  const games = statsGames(), out = $('statsContent');
+  reportToken++; preparedImage = preparedPdf = null;
+  if (!games.length){ out.innerHTML = '<div class="empty">Keine Partien für diese Auswahl.</div>'; return; }
+  if (statsMode === 'member') renderMemberStats(games, out); else renderOverallStats(games, out);
+}
+const rateCell = (w, n) => cell(fmtPct(w / n), { bar: w / n });
+const tone = (r, ref) => r > ref + 1e-9 ? { c: 'good' } : r < ref - 1e-9 ? { c: 'bad' } : {};
+function formOf(s){ const last = s.results.slice(-10), fr = last.filter(Boolean).length / last.length, total = s.wins / s.played; return { last, fr, total, tone: tone(fr, total) }; }
+
+function rankingBlocks(games, rk){
+  const blocks = [{ t: 'table', title: 'Rangliste', head: ['#', 'Name', 'Part.', 'Siege', 'Quote'], align: ['l', 'l', 'r', 'r', 'l'],
+    rows: rk.rows.map((r, i) => [i + 1, r.name + (i === 0 && r.played >= MIN_RANKED ? ' 🏆' : ''), r.played, r.wins, rateCell(r.wins, r.played)]),
+    note: `Sortiert nach Siegquote. Unter ${MIN_RANKED} Partien am Schluss.` }];
+  if (state.settings.eloEnabled){
+    const elo = computeElo(games), ids = rk.rows.map(r => r.id).sort((a, b) => elo.r[b] - elo.r[a]);
+    blocks.push({ t: 'table', title: 'Elo-Rangliste', head: ['#', 'Name', 'Elo', 'letzte Partie'], align: ['l', 'l', 'r', 'r'],
+      rows: ids.map((id, i) => [i + 1, memberName(id), fmtElo(elo.r[id]), fmtDelta(elo.last[id])]), note: 'Berücksichtigt die Stärke der Teams. Erklärung unter «Mehr».' });
+    blocks.push({ t: 'html', html: eloChart(games, elo, ids, 'Elo-Verlauf') });
+  }
+  blocks.push({ t: 'html', html: cumulativeChart(games, rk.rows) });
+  const duos = duoStats(games);
+  if (duos.length) blocks.push({ t: 'table', title: 'Beste Duos', head: ['Team', 'Part.', 'Siege', 'Quote'], align: ['l', 'r', 'r', 'l'],
+    rows: duos.slice(0, 10).map(d => [d.name, d.n, d.w, rateCell(d.w, d.n)]),
+    note: `Wer im selben Team gespielt hat, höchstens 10 Duos. Unter ${MIN_DUO} gemeinsamen Partien am Schluss.` });
+  return blocks;
+}
+function recordsBlock(games, rk){
+  const best = (list, val) => { const m = Math.max(...list.map(val)); return { m, who: list.filter(x => val(x) === m) }; };
+  const names = l => l.length > 3 ? l.length + ' Personen' : l.map(x => x.name).join(', ');
+  const st = best(rk.rows, r => rk.per[r.id].bestStreak), mp = best(rk.rows, r => r.played), rows = [];
+  if (st.m > 0) rows.push(['Längste Siegesserie', `${st.m} (${names(st.who)})`]);
+  rows.push(['Meiste Partien', `${mp.m} (${names(mp.who)})`]);
+  const dur = games.filter(g => g.durationMin).sort((a, b) => b.durationMin - a.durationMin);
+  if (dur.length > 1){ const a = dur[0], z = dur[dur.length - 1]; rows.push(['Längste Partie', `${fmtMin(a.durationMin)} (${fmtDate(a.date)})`], ['Kürzeste Partie', `${fmtMin(z.durationMin)} (${fmtDate(z.date)})`]); }
+  const perDay = {}; games.forEach(g => { perDay[g.date] = (perDay[g.date] || 0) + 1; });
+  const day = Object.entries(perDay).sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0];
+  if (day[1] > 1) rows.push(['Meiste Partien an einem Tag', `${day[1]} (${fmtDate(day[0])})`]);
+  return { t: 'table', title: 'Rekorde', align: ['l', 'r'], rows };
+}
+/* Allgemein und Gruppe: gleicher Aufbau, Allgemein zusätzlich mit Vergleich der Gruppen */
+function renderOverallStats(games, out){
+  const all = statsMode === 'all', rk = rankingOf(games), total = games.reduce((t, g) => t + (g.durationMin || 0), 0);
+  const blocks = [{ t: 'kpis', items: [[games.length, games.length === 1 ? 'Partie' : 'Partien'], [rk.rows.length, 'Spielende'], [new Set(games.map(g => g.date)).size, 'Spieltage'],
+    [fmtMin(avgDur(games)), 'Ø Dauer'], [fmtMin(total), 'Spielzeit'], [fmtDate(games[games.length - 1].date).replace(/\d\d(\d\d)$/, '$1'), 'zuletzt']] }];
+  blocks.push(...rankingBlocks(games, rk));
+  blocks.push({ t: 'table', title: 'Form (letzte 10 Partien)', head: ['Name', 'Verlauf', 'Form', 'Gesamt'], align: ['l', 'l', 'r', 'r'],
+    rows: rk.rows.map(r => { const f = formOf(rk.per[r.id]); return [r.name, cell('', { dots: f.last }), cell(fmtPct(f.fr), f.tone), fmtPct(f.total)]; }),
+    note: 'Grün = Sieg, älteste links. Form = Siegquote der letzten 10 eigenen Partien.' });
+  if (all){
+    const by = {}; games.forEach(g => { const k = groupById(g.groupId) ? g.groupId : ''; (by[k] = by[k] || []).push(g); });
+    blocks.push({ t: 'table', title: 'Nach Gruppe', head: ['Gruppe', 'Part.', 'Ø Dauer', 'zuletzt'], align: ['l', 'r', 'r', 'r'],
+      rows: Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([k, gs]) => [groupLabel(k), gs.length, fmtMin(avgDur(gs)), fmtDate(gs[gs.length - 1].date)]) });
+  }
+  const forms = FORMATS.map(f => [f, games.filter(g => g.format === f.id)]).filter(x => x[1].length);
+  if (forms.length > 1) blocks.push({ t: 'table', title: 'Nach Spielform', head: ['Spielform', 'Part.', 'Anteil', 'Ø Dauer'], align: ['l', 'r', 'r', 'r'],
+    rows: forms.map(([f, gs]) => [f.short, gs.length, fmtPct(gs.length / games.length), fmtMin(avgDur(gs))]) });
+  blocks.push(recordsBlock(games, rk));
+  out.innerHTML = shareBar + blocksHTML(blocks);
+  prepareReport(all ? 'Statistik allgemein' : 'Gruppe: ' + groupFilterName($('statsGroup').value), filterLabel(games.length), blocks, all ? 'dogbuch-allgemein' : 'dogbuch-gruppe');
+}
+function renderMemberStats(games, out){
+  const mid = $('statsMember').value, m = memberById(mid);
+  if (!m){ out.innerHTML = '<div class="empty">Noch keine Mitglieder erfasst.</div>'; return; }
+  const s = memberStats(mid, games);
+  if (!s.played){ out.innerHTML = `<div class="empty">${esc(m.name)} hat in dieser Auswahl noch nicht gespielt.</div>`; return; }
+  const elo = state.settings.eloEnabled ? computeElo(games) : null, f = formOf(s);
+  const blocks = [{ t: 'kpis', items: [[s.played, s.played === 1 ? 'Partie' : 'Partien'], [s.wins, s.wins === 1 ? 'Sieg' : 'Siege'], [fmtPct(s.wins / s.played), 'Siegquote'],
+    [s.curStreak, 'Siege in Folge'], [s.bestStreak, 'beste Serie'], elo ? [fmtElo(elo.r[mid]), 'Elo'] : [fmtMin(s.minutes), 'Spielzeit']] }];
+  blocks.push({ t: 'table', title: `Form (letzte ${f.last.length === 1 ? 'Partie' : f.last.length + ' Partien'})`, align: ['l', 'r'], rows: [
+    ['Verlauf', cell('', { dots: f.last })], ['Siegquote Form', cell(fmtPct(f.fr), f.tone)], ['Siegquote gesamt', fmtPct(f.total)]], note: 'Grün = Sieg, älteste links.' });
+  const partners = Object.entries(s.partners).sort((a, b) => ((b[1].n >= MIN_DUO) - (a[1].n >= MIN_DUO)) || (b[1].w / b[1].n - a[1].w / a[1].n) || b[1].n - a[1].n);
+  if (partners.length) blocks.push({ t: 'table', title: 'Im Team mit', head: ['Name', 'Part.', 'Siege', 'Quote'], align: ['l', 'r', 'r', 'l'],
+    rows: partners.map(([id, v]) => [memberName(id), v.n, v.w, rateCell(v.w, v.n)]), note: `Sortiert nach Siegquote. Unter ${MIN_DUO} gemeinsamen Partien am Schluss.` });
+  const opp = Object.entries(s.opp).sort((a, b) => (b[1].ahead / b[1].n - a[1].ahead / a[1].n) || (b[1].n - a[1].n));
+  if (opp.length) blocks.push({ t: 'table', title: 'Gegen', head: ['Name', 'Part.', 'vorne', 'hinten'], align: ['l', 'r', 'r', 'r'],
+    rows: opp.map(([id, v]) => { const a = v.ahead / v.n, b = v.behind / v.n; return [memberName(id), v.n, cell(`${fmtPct(a)} (${v.ahead})`, tone(a, b)), `${fmtPct(b)} (${v.behind})`]; }),
+    note: '«vorne» = das eigene Team war besser klassiert. Rest auf 100% = gleichauf.' });
+  if (elo){
+    const order = Object.keys(elo.r).sort((a, b) => elo.r[b] - elo.r[a]);
+    blocks.push({ t: 'table', title: 'Elo', align: ['l', 'r'], rows: [['Aktuell', fmtElo(elo.r[mid])], ['Letzte Partie', fmtDelta(elo.last[mid])],
+      ['Rang in dieser Auswahl', `${order.indexOf(mid) + 1} von ${order.length}`], ['Höchstwert', fmtElo(elo.peak[mid])], ['Tiefstwert', fmtElo(elo.low[mid])]] });
+    blocks.push({ t: 'html', html: eloChart(games, elo, [mid], 'Elo-Verlauf') });
+  }
+  blocks.push({ t: 'table', title: 'Nach Spielform', head: ['Spielform', 'Part.', 'Quote', 'Ø Murmeln*'], align: ['l', 'r', 'l', 'r'],
+    rows: FORMATS.filter(x => s.formats[x.id]).map(x => { const v = s.formats[x.id]; return [x.short, v.n, rateCell(v.w, v.n), v.mn ? fmtNum(v.ms / v.mn) : '–']; }),
+    note: '* Murmeln des eigenen Teams im Ziel bei Niederlagen, sofern erfasst.' });
+  const grps = Object.entries(s.groups).sort((a, b) => b[1].n - a[1].n);
+  if (grps.length > 1) blocks.push({ t: 'table', title: 'Nach Gruppe', head: ['Gruppe', 'Part.', 'Siege', 'Quote'], align: ['l', 'r', 'r', 'l'], rows: grps.map(([id, v]) => [groupLabel(id), v.n, v.w, rateCell(v.w, v.n)]) });
+  out.innerHTML = shareBar + blocksHTML(blocks);
+  prepareReport('Statistik ' + m.name, filterLabel(s.played), blocks, 'dogbuch-' + (m.name.toLowerCase().replace(/[^a-z0-9äöü]+/g, '-').replace(/^-|-$/g, '') || 'mitglied'));
+}
+
+/* ===== Export / Backup ===== */
+let preparedBackup = null, preparedCsv = null;
+function prepareExports(){
+  const stamp = todayISO();
+  preparedBackup = new File([JSON.stringify({ app: APP_ID, version: BACKUP_VERSION, exported: new Date().toISOString(),
+    data: Object.fromEntries(KEYS.map(k => [k, state[k]])) }, null, 1)], `dogbuch-backup-${stamp}.json`, { type: 'application/json' });
+  const q = v => { const s = String(v == null ? '' : v); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [['Partie', 'Datum', 'Gruppe', 'Spielform', 'Dauer (min)', 'Team', 'Name', 'Sieger', 'Rang', 'Murmeln im Ziel', 'Notiz'].join(';')];
+  [...state.games].sort(chrono).forEach((g, gi) => { let first = true;
+    g.teams.forEach((t, i) => t.memberIds.forEach(id => {
+      lines.push([gi + 1, fmtDate(g.date), groupLabel(g.groupId), formatById(g.format).short, g.durationMin, i + 1, memberName(id), i === g.winner ? 'ja' : 'nein',
+        rankTeam(g, i), t.marbles, first ? g.notes : ''].map(q).join(';')); first = false; })); });
+  preparedCsv = new File(['\ufeff' + lines.join('\r\n')], `dogbuch-partien-${stamp}.csv`, { type: 'text/csv' });
+}
+/* Muss synchron im Tipp-Handler laufen. Ist die Geste abgelaufen, erscheint «Datei bereit» für einen zweiten Tipp. */
+function shareOrDownload(file){
+  if (!file){ toast('Datei wird noch vorbereitet. Bitte nochmals tippen.'); return Promise.resolve(false); }
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))){ download(file); return Promise.resolve(true); }
+  return navigator.share({ files: [file] }).then(() => true).catch(e => {
+    if (e && e.name === 'AbortError') return false;
+    if (e && e.name === 'NotAllowedError') return new Promise(res => {
+      $('shareName').textContent = file.name;
+      const done = ok => { closeSheet('sheetShare'); res(ok); };
+      $('shareNow').onclick = () => navigator.share({ files: [file] }).then(() => done(true)).catch(x => { if (x && x.name !== 'AbortError'){ download(file); done(true); } else done(false); });
+      $('shareCancel').onclick = () => done(false);
+      openSheet('sheetShare');
+    });
+    download(file); return true;
+  });
+}
+function download(file){
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function renderMore(){
+  const lb = state.settings.lastBackup;
+  $('lastBackupInfo').textContent = lb ? 'Letztes Backup: ' + new Date(lb).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Noch kein Backup erstellt.';
+  $('backupReminder').value = String(state.settings.backupReminderDays);
+  if ($('backupReminder').selectedIndex < 0) $('backupReminder').value = '90';
+  $('eloEnabled').checked = state.settings.eloEnabled;
+  $('aboutInfo').textContent = `Dogbuch, private Statistik für Brändi-Dog-Partien. Offline, ohne Login. ${plural(state.members.length, 'Mitglied', 'Mitglieder')}, ${plural(state.groups.length, 'Gruppe', 'Gruppen')}, ${plural(state.games.length, 'Partie', 'Partien')}.`;
+}
+async function doExport(){
+  if (await shareOrDownload(preparedBackup)){ state.settings.lastBackup = new Date().toISOString(); await save('settings'); render(); }
+}
+async function doImport(file){
+  let obj;
+  try { obj = JSON.parse(await file.text()); } catch (e){ alert('Die Datei ist kein gültiges Backup (JSON-Fehler).'); return; }
+  if (!obj || obj.app !== APP_ID || !obj.data){ alert('Diese Datei ist kein Dogbuch-Backup.'); return; }
+  if (!(obj.version <= BACKUP_VERSION)){ alert('Dieses Backup stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.'); return; }
+  const d = obj.data, list = k => Array.isArray(d[k]) ? d[k] : [], valid = k => list(k).filter(x => validRow(k, x)).length;
+  const lists = ['members', 'groups', 'games'], skipped = lists.reduce((t, k) => t + list(k).length - valid(k), 0);
+  if (!confirm(`Backup vom ${obj.exported ? new Date(obj.exported).toLocaleString('de-CH') : '?'}:\n${plural(valid('members'), 'Mitglied', 'Mitglieder')}, ${plural(valid('groups'), 'Gruppe', 'Gruppen')}, ${plural(valid('games'), 'Partie', 'Partien')}` +
+    (skipped ? `\n${plural(skipped, 'ungültiger Eintrag wird', 'ungültige Einträge werden')} übersprungen.` : '') + '\n\nAlle aktuellen Daten auf diesem Gerät werden ersetzt. Fortfahren?')) return;
+  const keep = state.settings.lastBackup;   // Datum dieses Geräts, nicht jenes aus der Datei
+  lists.forEach(k => { state[k] = list(k); });
+  state.settings = Object.assign(createSettings(), d.settings || {}, { lastBackup: keep });
+  normalize();
+  if (!await save(...KEYS)) return;
+  render(); toast('Backup wiederhergestellt.');
+}
+
+/* ===== Events ===== */
+document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('click', () => showPage(b.dataset.page)));
+$('fab').addEventListener('click', () => {
+  if (currentPage === 'games') openPick();
+  else if (currentPage === 'groups'){ openGroup(); $('groupName').focus(); }
+  else { openMember(); $('memberName').focus(); }
+});
+const onCard = (id, fn) => $(id).addEventListener('click', e => { const c = e.target.closest('.card[data-id]'); if (c) fn(c.dataset.id); });
+onCard('gamesList', openGame); onCard('groupsList', openGroup); onCard('membersList', openMember);
+$('gamesGroupFilter').addEventListener('change', renderGames);
+
+$('memberCancel').addEventListener('click', () => cancelSheet('sheetMember'));
+$('memberSave').addEventListener('click', once(saveMember));
+$('memberDelete').addEventListener('click', once(deleteMember));
+$('memberGroupChips').addEventListener('click', toggleChip);
+
+$('groupCancel').addEventListener('click', () => cancelSheet('sheetGroup'));
+$('groupSave').addEventListener('click', once(saveGroup));
+$('groupDelete').addEventListener('click', once(deleteGroup));
+$('groupMemberChips').addEventListener('click', toggleChip);
+const addGroupMember = once(async () => { const id = await quickMember('groupNewName'); if (id) renderGroupChips([...new Set(readChips($('groupMemberChips')).concat(id))]); $('groupNewName').focus(); });
+$('groupNewAdd').addEventListener('click', addGroupMember);
+
+$('pickCancel').addEventListener('click', () => closeSheet('sheetPick'));
+$('pickList').addEventListener('click', e => { const c = e.target.closest('[data-gid]'); if (!c) return; closeSheet('sheetPick'); openGame(null, c.dataset.gid); });
+
+$('gameCancel').addEventListener('click', () => cancelSheet('sheetGame'));
+$('gameSave').addEventListener('click', once(saveGame));
+$('gameDelete').addEventListener('click', once(deleteGame));
+$('gameFormat').addEventListener('change', e => { setFormat(e.target.value); renderGameForm(); });
+$('gameDate').addEventListener('change', renderGameForm);
+$('btnRepeat').addEventListener('click', () => { const g = repeatable(); if (!g) return;
+  draft.format = g.format; draft.teams = g.teams.map(t => Object.assign(createTeam(), { memberIds: [...t.memberIds] })); draft.winner = -1; renderGameForm(); });
+$('btnShuffle').addEventListener('click', () => { shuffleTeams(); renderGameForm(); });
+$('gamePickChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c){ togglePlayer(c.dataset.value); renderGameForm(); } });
+const addGameMember = once(async () => { const id = await quickMember('newMemberName'); if (id && teamIndex(draft, id) < 0) togglePlayer(id); renderGameForm(); });
+$('newMemberAdd').addEventListener('click', addGameMember);
+[['groupNewName', addGroupMember], ['newMemberName', addGameMember]].forEach(([id, fn]) => $(id).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); fn(); } }));
+$('gameTeams').addEventListener('click', e => {
+  const w = e.target.closest('[data-win]'), s = e.target.closest('[data-swap]');
+  if (w){ const i = +w.dataset.win; draft.winner = draft.winner === i ? -1 : i; if (draft.winner === i) draft.teams[i].marbles = null; }
+  else if (s){ const id = s.dataset.swap; if (swapId && swapId !== id){ swapPlayers(swapId, id); swapId = ''; } else swapId = swapId === id ? '' : id; }
+  else return;
+  renderGameForm();
+});
+$('gameTeams').addEventListener('input', e => { if (e.target.dataset.marbles) draft.teams[+e.target.dataset.marbles].marbles = parseIntSafe(e.target.value); });
+
+$('statsMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ statsMode = b.dataset.mode; renderStats(); } });
+['statsGroup', 'statsMemberGroup', 'statsYear', 'statsFormat', 'statsMember'].forEach(id => $(id).addEventListener('change', renderStats));
+$('statsContent').addEventListener('click', e => { const b = e.target.closest('[data-share]'); if (b) once(() => shareOrDownload(b.dataset.share === 'pdf' ? preparedPdf : preparedImage))(); });
+
+$('btnExport').addEventListener('click', once(doExport));
+$('btnCsv').addEventListener('click', once(() => shareOrDownload(preparedCsv)));
+$('btnImport').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
+$('importFile').addEventListener('change', once(async e => { const f = e.target.files && e.target.files[0]; if (f) await doImport(f); }));
+$('eloEnabled').addEventListener('change', async e => { state.settings.eloEnabled = e.target.checked; await save('settings'); });
+$('backupReminder').addEventListener('change', async e => { state.settings.backupReminderDays = +e.target.value; await save('settings'); });
+
+/* ===== Layout-Ereignisse und Start ===== */
+measureBars();
+window.addEventListener('resize', measureBars);
+window.addEventListener('orientationchange', () => setTimeout(measureBars, 150));
+window.addEventListener('pageshow', measureBars);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') measureBars(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureBars);
+document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(fixFixedLayoutAfterKeyboard, 400); });
+if (window.visualViewport){ visualViewport.addEventListener('resize', fitSheets); visualViewport.addEventListener('scroll', fitSheets); }
+document.addEventListener('focusin', () => setTimeout(keepFocusVisible, 50));
+
+async function showVersion(){ try { if (!('caches' in window)) return; const k = (await caches.keys()).filter(x => x.startsWith('dogbuch-v')).pop(); if (k) $('versionTag').textContent = k.replace('dogbuch-', ''); } catch (e){} }
+async function start(){
+  if (!await load()) return;
+  prepareExports(); render(); showVersion();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+$('btnReload').addEventListener('click', once(start));
+start();
+window.addEventListener('load', () => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => setTimeout(showVersion, 1500)).catch(e => console.warn('SW', e)); });
+</script>
+</body>
+</html>
