@@ -116,6 +116,42 @@ try {
     assert.match((await readFile(await dl.path())).subarray(0, 8).toString(), /^%PDF-1\.4/);
     if (process.env.SHOTS){ const [im] = await Promise.all([page.waitForEvent('download'), page.click('[data-share=img]')]); await im.saveAs(path.join(process.env.SHOTS, '08-bild.png')); }
   });
+  await step('Suche und Filter in der Partienliste', async () => {
+    await page.evaluate(async () => { const g = state.games.find(x => x.id === 't3'); g.notes = 'Revanche im Café'; await save('games'); });
+    await tab('games'); const all = await page.locator('#gamesList .card').count(); assert.equal(all, 43);
+    await page.click('#btnFind'); await page.fill('#gamesSearch', 'cafe revanche');
+    assert.equal(await page.locator('#gamesList .card').count(), 1); assert.equal(await page.innerText('#findCount'), '1 von 43 Partien');
+    await page.fill('#gamesSearch', 'gibtsnicht'); assert.match(await page.innerText('#gamesList'), /Keine Partie gefunden/);
+    await page.fill('#gamesSearch', ''); await page.selectOption('#gamesMember', { label: 'Eva' });
+    assert.equal(await page.locator('#gamesList .card').count(), await page.evaluate("state.games.filter(g => teamIndex(g, state.members.find(m => m.name === 'Eva').id) >= 0).length"));
+    await page.selectOption('#gamesYear', '2026'); await noOverflow(); await shot('11-suche');
+    await page.click('#btnFind'); assert.equal(await page.locator('#gamesList .card').count(), 43); assert.ok(await page.isHidden('#findCount'));
+  });
+  await step('Spieltag: Siege, Rang, Gruppenauswahl, Bild', async () => {
+    const day = await page.evaluate(async () => {
+      const m = state.members.map(x => x.id), mk = (i, a, b, w, gid) => Object.assign(createGame(), { id: 'd' + i, created: 'd' + i, date: '2025-05-02', groupId: gid, winner: w, durationMin: 60, teams: [{ memberIds: a, marbles: w ? 3 : null }, { memberIds: b, marbles: w ? null : 5 }] });
+      window.vorher = state.games; const gid = state.groups[0].id;
+      state.games = state.games.concat([mk(1, [m[0], m[1]], [m[2], m[3]], 0, gid), mk(2, [m[0], m[2]], [m[1], m[3]], 0, gid), mk(3, [m[0], m[3]], [m[1], m[2]], 1, '')]); renderGames();
+      return dayRows(state.games.filter(g => g.date === '2025-05-02')).map(r => [r.rank, r.name, r.n, r.w]);
+    });
+    assert.deepEqual(day, [[1, 'Anna', 3, 2], [1, 'Beat', 3, 2], [1, 'Carla', 3, 2], [4, 'Dario', 3, 0]]);
+    await page.click('[data-day="2025-05-02"]'); assert.ok(await page.isVisible('#dayGroupWrap')); await noOverflow();
+    assert.equal(await page.locator('#dayContent .card').count(), 4); assert.match(await page.innerText('#dayContent'), /Partie 3 · 1 h[\s\S]*Beat & Carla/); await shot('12-spieltag');
+    await page.selectOption('#dayGroup', { label: 'Freitagsrunde' }); assert.equal(await page.locator('#dayContent .card').count(), 3);
+    await page.waitForFunction('preparedImage && preparedPdf'); const [im] = await Promise.all([page.waitForEvent('download'), page.click('#dayContent [data-share=img]')]);
+    assert.equal(im.suggestedFilename(), 'dogbuch-spieltag-2025-05-02.png'); if (process.env.SHOTS) await im.saveAs(path.join(process.env.SHOTS, '13-spieltag-bild.png'));
+    await page.click('#dayClose'); await page.evaluate(() => { state.games = window.vorher; renderGames(); });
+  });
+  await step('Dunkelmodus: automatisch, fest gewählt, nach Neustart', async () => {
+    const theme = () => page.evaluate('document.documentElement.dataset.theme');
+    assert.equal(await theme(), 'light'); await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForFunction("document.documentElement.dataset.theme === 'dark'");
+    await shot('14-dunkel-liste'); await tab('stats'); await page.click('[data-mode=all]'); await shot('15-dunkel-statistik', true);
+    await tab('games'); await page.click('#gamesList .card'); await shot('16-dunkel-partie'); await page.click('#gameCancel');
+    await tab('more'); await shot('17-dunkel-mehr', true); await page.selectOption('#themeSelect', 'light'); assert.equal(await theme(), 'light');
+    await page.emulateMedia({ colorScheme: 'light' }); await page.selectOption('#themeSelect', 'dark'); await page.waitForTimeout(150);
+    await page.reload(); await page.waitForFunction('dataReady'); assert.equal(await theme(), 'dark');
+    await tab('more'); await page.selectOption('#themeSelect', 'auto'); assert.equal(await theme(), 'light'); await page.waitForTimeout(150);
+  });
   await step('Mitglied mit Partien nicht löschbar', async () => { await tab('members'); await shot('09-mitglieder'); await page.click('#membersList .card:has-text("Anna")'); await page.click('#memberDelete'); assert.match(dialogs.pop(), /nicht gelöscht/); await page.click('#memberCancel'); });
   await step('Backup erstellen und einlesen, fremde Datei abweisen', async () => {
     await tab('more'); await shot('10-mehr', true);

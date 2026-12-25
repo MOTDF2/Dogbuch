@@ -1,7 +1,7 @@
 /* index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen. */
 const PREFIX = 'dogbuch-v', NET_WAIT = 4000;
-const CACHE_NAME = 'dogbuch-v1';
+const CACHE_NAME = 'dogbuch-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 /* Fehler NICHT abfangen: Fehlt eine Datei, scheitert die Installation und die alte Version samt Cache bleibt aktiv. */

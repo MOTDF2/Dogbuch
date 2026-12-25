@@ -23,7 +23,7 @@ PR per REST: `gh api repos/MOTDF2/dogbuch/pulls ...`, Merge per `gh api -X PUT .
 - `groups`: `[{id, name, memberIds[], format, created}]` – `format` = Vorschlag für neue Partien
 - `games`: `[{id, date 'YYYY-MM-DD', groupId, format, teams:[{memberIds[], marbles|null}], winner (Index in teams), durationMin|null, notes, created, updated}]`
   – `groupId: ''` = spontan; `format` = `2v2`, `3v3`, `2v2v2`, `solo` (jede Person ein Team)
-- `settings`: `{lastBackup, backupReminderDays, eloEnabled}` – Standard 90 Tage, 0 = aus; Elo an
+- `settings`: `{lastBackup, backupReminderDays, eloEnabled, theme}` – Standard 90 Tage, 0 = aus; Elo an; `theme` = `auto` (wie das Gerät), `light`, `dark`
 Neue Felder immer optional (`Object.assign(createX(), alt)` in `normalize()`).
 
 ## Backup-Format
@@ -44,6 +44,13 @@ Rangliste nach Siegquote (unter 5 Partien am Schluss, `MIN_RANKED`), Duos (unter
 Statistik als «Blöcke» (`blocksHTML` Bildschirm, `drawReport` Bild/PDF, Diagramme nur Bildschirm).
 Elo (`computeElo`, nicht gespeichert): Start 1000, K = 32/(Teams−1), Teamstärke = Durchschnitt, gleiche Veränderung für alle im Team. Liste/Formular/Mitglieder = alle Partien, Statistik = gefilterte.
 
+## Partienliste: Suche und Spieltag (v2)
+- 🔍 öffnet Suche (Notiz, Namen, Gruppe, Datum, Spielform; alle Wörter müssen vorkommen, Akzente egal), Person und Jahr. Zuklappen setzt die Filter zurück, damit nie ein unsichtbarer Filter wirkt.
+- «Spieltag» = alle Partien mit gleichem Datum, Knopf ab 2 Partien. Mehrere Gruppen am selben Tag: Auswahl im Blatt. Rang nach Siegen, gleich viele = gleicher Rang. Elo = Summe des Tages aus der Gesamtrechnung. Nach Mitternacht gilt das eingetragene Datum.
+
+## Farben (v2)
+Alle Farben als CSS-Variablen, dunkel über `html[data-theme=dark]` (`applyTheme()`), Diagramme `--c0`–`--c7`. Neue Farben nie fest eintragen. `drawReport` (Bild/PDF) bleibt bewusst immer hell.
+
 ## Datensicherheit
 Lesefehler → Sperrbild `loadError`, `save()` schreibt nichts. `save()` = eine Transaktion, true/false; bei Fehler Meldung, gespeicherter Stand zurück, Formular bleibt offen. `once()` gegen Doppeltipp, «Abbrechen» fragt bei Änderungen nach.
 
@@ -51,4 +58,5 @@ Lesefehler → Sperrbild `loadError`, `save()` schreibt nichts. `save()` = eine 
 v1: Hundepfote aus vier farbigen Murmeln, selbst gezeichnet (Pillow), kein offizielles Artwork.
 
 ## Offene Punkte
+- Ideen aus dem App-Vergleich (12.2026), nicht umgesetzt: Partie-Timer, ausgeglichene Teams nach Elo, Abzeichen, Foto pro Partie.
 - Verhalten als Homescreen-App auf dem iPhone (Safe-Area, Tastatur, Teilen-Menü) auf dem Gerät noch zu bestätigen.
